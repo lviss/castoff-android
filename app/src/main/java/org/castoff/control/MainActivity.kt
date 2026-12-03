@@ -166,16 +166,30 @@ class MainActivity : ComponentActivity() {
                     // screen's own manual refresh action.
                     var wallpapersState by remember { mutableStateOf(WallpapersUiState()) }
 
+                    // GET /images replies have no server-assigned ordering (unlike
+                    // QueueState's generationTime), and refreshWallpapers() can be
+                    // triggered concurrently (the Connected handler plus manual
+                    // refresh taps) or repeatedly (refresh mashing), so a local
+                    // request counter stands in for the queue's generationTime: only
+                    // the reply matching the latest issued request is applied.
+                    // Bumping it on reset also drops any reply still in flight from
+                    // before a disconnect/host change, since `scope` outlives the
+                    // connection effect that calls resetWallpapers().
+                    var wallpapersRequestId by remember { mutableStateOf(0L) }
+
                     fun resetWallpapers() {
+                        wallpapersRequestId++
                         wallpapersState = WallpapersUiState()
                     }
 
                     fun refreshWallpapers() {
                         val address = uiState.hostAddress
                         if (address.isBlank()) return
+                        val requestId = ++wallpapersRequestId
                         wallpapersState = wallpapersState.copy(isLoading = true)
                         scope.launch {
                             val result = ImageUploadClient(address).list()
+                            if (requestId != wallpapersRequestId) return@launch
                             wallpapersState = result.fold(
                                 onSuccess = { images ->
                                     WallpapersUiState(
