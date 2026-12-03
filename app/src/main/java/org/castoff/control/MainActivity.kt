@@ -174,7 +174,10 @@ class MainActivity : ComponentActivity() {
                     // the reply matching the latest issued request is applied.
                     // Bumping it on reset also drops any reply still in flight from
                     // before a disconnect/host change, since `scope` outlives the
-                    // connection effect that calls resetWallpapers().
+                    // connection effect that calls resetWallpapers(). onToggleWallpaper
+                    // bumps it too, since its SetImageWallpaper reply also writes
+                    // wallpapersState and a refresh issued before the toggle must not
+                    // be allowed to clobber it on a late arrival.
                     var wallpapersRequestId by remember { mutableStateOf(0L) }
 
                     fun resetWallpapers() {
@@ -467,6 +470,7 @@ class MainActivity : ComponentActivity() {
                         onToggleWallpaper = { id ->
                             val client = clientOrNull() ?: return@CastoffApp
                             val current = wallpapersState.images.find { it.id == id }?.wallpaper ?: false
+                            wallpapersRequestId++
                             scope.launch {
                                 val result = client.setImageWallpaper(id, !current)
                                 wallpapersState = result.fold(
