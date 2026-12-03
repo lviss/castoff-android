@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -132,5 +133,82 @@ class ImageUploadClientTest {
         val result = withTimeout(5000) { client.upload(byteArrayOf(1), "image/jpeg") }
 
         assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun `list gets the images path and decodes every entry's id, content type and wallpaper tag`() = runBlocking {
+        val server = ServerSocket(0)
+        lateinit var received: ReceivedRequest
+        val serverJob = launch(Dispatchers.IO) {
+            val socket = server.accept()
+            received = readRequest(socket.getInputStream())
+            writeResponse(
+                socket.getOutputStream(),
+                200,
+                "OK",
+                """[{"id":"abc","contentType":"image/png","wallpaper":true},""" +
+                    """{"id":"def","contentType":"image/jpeg","wallpaper":false}]""",
+            )
+            socket.close()
+        }
+
+        val client = ImageUploadClient("127.0.0.1", server.localPort)
+        val images = withTimeout(5000) { client.list() }.getOrThrow()
+
+        serverJob.join()
+        server.close()
+
+        assertEquals("GET", received.method)
+        assertEquals("/images", received.path)
+
+        assertEquals(2, images.size)
+        assertEquals(StoredImageInfo("abc", "image/png", true), images[0])
+        assertEquals(StoredImageInfo("def", "image/jpeg", false), images[1])
+    }
+
+    @Test
+    fun `list surfaces a failure for a non-2xx response instead of throwing`() = runBlocking {
+        val server = ServerSocket(0)
+        val serverJob = launch(Dispatchers.IO) {
+            val socket = server.accept()
+            readRequest(socket.getInputStream())
+            writeResponse(socket.getOutputStream(), 500, "Internal Server Error", "boom")
+            socket.close()
+        }
+
+        val client = ImageUploadClient("127.0.0.1", server.localPort)
+        val result = withTimeout(5000) { client.list() }
+
+        serverJob.join()
+        server.close()
+
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun `imageUrl builds the GET images id URL from this client's own host and port`() {
+        val client = ImageUploadClient("tv-box", 46900)
+        assertEquals("http://tv-box:46900/images/abc123", client.imageUrl("abc123"))
+    }
+
+    @Test
+    fun `resolveThumbnailUrl passes an absolute youtube thumbnail url through unchanged`() {
+        assertEquals(
+            "https://i.ytimg.example/thumb.jpg",
+            ImageUploadClient.resolveThumbnailUrl("tv-box", "https://i.ytimg.example/thumb.jpg"),
+        )
+    }
+
+    @Test
+    fun `resolveThumbnailUrl resolves a relative images path against the host and default image port`() {
+        assertEquals(
+            "http://tv-box:46900/images/abc",
+            ImageUploadClient.resolveThumbnailUrl("tv-box", "/images/abc"),
+        )
+    }
+
+    @Test
+    fun `resolveThumbnailUrl is null when there is no thumbnail`() {
+        assertNull(ImageUploadClient.resolveThumbnailUrl("tv-box", null))
     }
 }

@@ -36,7 +36,10 @@ import org.castoff.control.ui.CastoffApp
 import org.castoff.control.ui.ConnectionStatus
 import org.castoff.control.ui.ControlUiState
 import org.castoff.control.ui.QueueItemUi
+import org.castoff.control.ui.WallpaperImageUi
+import org.castoff.control.ui.WallpapersUiState
 import org.castoff.control.ui.theme.CastoffControlTheme
+import org.castoff.control.upload.ImageUploadClient
 
 /** How often the displayed position ticks between daemon-pushed `PlaybackUpdate`s. */
 private const val POSITION_TICK_INTERVAL_MS = 200L
@@ -141,10 +144,55 @@ class MainActivity : ComponentActivity() {
                         lastQueueGenerationTime = state.generationTime
                         uiState = uiState.copy(
                             queueItems = state.items.map {
-                                QueueItemUi(url = it.url, title = it.title, durationSecs = it.durationSecs)
+                                QueueItemUi(
+                                    url = it.url,
+                                    title = it.title,
+                                    durationSecs = it.durationSecs,
+                                    thumbnailUrl = ImageUploadClient.resolveThumbnailUrl(
+                                        uiState.hostAddress,
+                                        it.thumbnail,
+                                    ),
+                                )
                             },
                             queueCurrentIndex = state.currentIndex,
                         )
+                    }
+
+                    // The wallpapers screen's own state, separate from uiState since it
+                    // has nothing to do with playback/queue. The daemon never pushes a
+                    // change to this list (no upload/tag notification extension exists),
+                    // so it's refreshed explicitly: once per status-connection Connected
+                    // event (mirroring the queue's initial RequestQueue fetch) and on the
+                    // screen's own manual refresh action.
+                    var wallpapersState by remember { mutableStateOf(WallpapersUiState()) }
+
+                    fun resetWallpapers() {
+                        wallpapersState = WallpapersUiState()
+                    }
+
+                    fun refreshWallpapers() {
+                        val address = uiState.hostAddress
+                        if (address.isBlank()) return
+                        wallpapersState = wallpapersState.copy(isLoading = true)
+                        scope.launch {
+                            val result = ImageUploadClient(address).list()
+                            wallpapersState = result.fold(
+                                onSuccess = { images ->
+                                    WallpapersUiState(
+                                        images = images.map { image ->
+                                            WallpaperImageUi(
+                                                id = image.id,
+                                                url = ImageUploadClient(address).imageUrl(image.id),
+                                                wallpaper = image.wallpaper,
+                                            )
+                                        },
+                                    )
+                                },
+                                onFailure = { e ->
+                                    wallpapersState.copy(isLoading = false, statusMessage = "Error: ${e.message}")
+                                },
+                            )
+                        }
                     }
 
                     // Persistent status connection. Restarts on a new saved host
@@ -159,6 +207,7 @@ class MainActivity : ComponentActivity() {
                             connection = ConnectionStatus.notConfigured
                             resetLivePlayback()
                             resetQueue()
+                            resetWallpapers()
                             uiState = uiState.copy(
                                 positionSeconds = null,
                                 durationSeconds = null,
@@ -168,6 +217,7 @@ class MainActivity : ComponentActivity() {
 
                         resetLivePlayback()
                         resetQueue()
+                        resetWallpapers()
                         connection = ConnectionStatus.connecting(host.address, host.port)
 
                         FCastStatusListener(host.address, host.port).events().collect { event ->
@@ -175,6 +225,7 @@ class MainActivity : ComponentActivity() {
                                 StatusEvent.Connecting -> {
                                     resetLivePlayback()
                                     resetQueue()
+                                    resetWallpapers()
                                     connection = ConnectionStatus.connecting(host.address, host.port)
                                 }
 
@@ -190,6 +241,7 @@ class MainActivity : ComponentActivity() {
                                         FCastClient(host.address, host.port).requestQueue()
                                             .onSuccess { applyQueueState(it) }
                                     }
+                                    refreshWallpapers()
                                 }
 
                                 is StatusEvent.Disconnected -> {
@@ -200,6 +252,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                     resetLivePlayback()
                                     resetQueue()
+                                    resetWallpapers()
                                 }
 
                                 is StatusEvent.Playback -> {
@@ -392,6 +445,26 @@ class MainActivity : ComponentActivity() {
                                 uiState = result.fold(
                                     onSuccess = { uiState.copy(playbackStatusMessage = null) },
                                     onFailure = { e -> uiState.copy(playbackStatusMessage = "Error: ${e.message}") },
+                                )
+                            }
+                        },
+                        wallpapersState = wallpapersState,
+                        onWallpapersRefresh = { refreshWallpapers() },
+                        onToggleWallpaper = { id ->
+                            val client = clientOrNull() ?: return@CastoffApp
+                            val current = wallpapersState.images.find { it.id == id }?.wallpaper ?: false
+                            scope.launch {
+                                val result = client.setImageWallpaper(id, !current)
+                                wallpapersState = result.fold(
+                                    onSuccess = { update ->
+                                        wallpapersState.copy(
+                                            images = wallpapersState.images.map { image ->
+                                                if (image.id == update.id) image.copy(wallpaper = update.wallpaper) else image
+                                            },
+                                            statusMessage = null,
+                                        )
+                                    },
+                                    onFailure = { e -> wallpapersState.copy(statusMessage = "Error: ${e.message}") },
                                 )
                             }
                         },

@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ClearAll
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -32,9 +34,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 
 /**
  * One entry in the play queue list, as shown on the control screen.
@@ -43,7 +48,13 @@ import androidx.compose.ui.unit.dp
  * fails or the item isn't a lookup-able URL), and may arrive later via a
  * `QueueState` push for an item already shown.
  */
-data class QueueItemUi(val url: String, val title: String? = null, val durationSecs: Double? = null)
+data class QueueItemUi(
+    val url: String,
+    val title: String? = null,
+    val durationSecs: Double? = null,
+    /** Resolved to an absolute, directly-loadable URL by the caller; `null` shows a generic placeholder. */
+    val thumbnailUrl: String? = null,
+)
 
 /** UI-only snapshot of what the control screen shows; owned/updated by the caller. */
 data class ControlUiState(
@@ -274,22 +285,62 @@ private fun QueueList(
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 }
-                Column(modifier = Modifier.clickable { onItemClick(index) }) {
-                    Text(
-                        text = queueItemDisplayTitle(item),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                        color = color,
-                    )
-                    queueItemDisplayDuration(item)?.let { duration ->
+                Row(
+                    modifier = Modifier.clickable { onItemClick(index) },
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QueueItemThumbnail(item.thumbnailUrl)
+                    Column {
                         Text(
-                            text = duration,
-                            style = MaterialTheme.typography.bodySmall,
+                            text = queueItemDisplayTitle(item),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                             color = color,
                         )
+                        queueItemDisplayDuration(item)?.let { duration ->
+                            Text(
+                                text = duration,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = color,
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * A queue row's thumbnail: [url] loaded directly (the YouTube or uploaded-image
+ * thumbnail the daemon's `QueueItemMessage.thumbnail` named -- see
+ * [org.castoff.control.upload.ImageUploadClient.resolveThumbnailUrl]), or a
+ * generic placeholder icon for an item with none (a Jellyfin tab, a plain URL).
+ */
+@Composable
+private fun QueueItemThumbnail(url: String?, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(4.dp)
+    if (url != null) {
+        AsyncImage(
+            model = url,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.size(48.dp).clip(shape),
+        )
+    } else {
+        Box(
+            modifier = modifier
+                .size(48.dp)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Image,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

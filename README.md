@@ -46,7 +46,15 @@ external wire protocol, not something that needs monorepo coupling, and the tool
   playback state, the queue can be asked for on demand. Next/Previous disable at either end of the
   queue based on the daemon's own reported position, not a locally guessed count. Each row shows
   the daemon-resolved title and length once its background lookup completes, falling back to the
-  raw URL until then (or forever, if the lookup fails or the URL isn't lookup-able).
+  raw URL until then (or forever, if the lookup fails or the URL isn't lookup-able). Each row also
+  shows a thumbnail: the YouTube thumbnail URL for a YouTube item, the uploaded image itself for an
+  uploaded-image item, or a generic placeholder icon for anything without one (a Jellyfin tab, a
+  plain direct URL) -- see "Thumbnails" below.
+- A Wallpapers tab: every image the daemon has stored (`GET /images`), as a thumbnail grid loaded
+  straight from `GET /images/<id>`. A checkmark marks the images currently tagged for idle-screen
+  wallpaper rotation; tapping a thumbnail toggles that tag via the same `SetImageWallpaper` FCast
+  opcode the image-share prompt uses. The daemon never pushes a change to this list on its own, so
+  it's refreshed on connect and via a manual refresh button on the screen itself.
 
 That's it: no media browsing, no Jellyfin, no now-playing metadata (title/artist/artwork) for the
 currently playing item. See [Not yet implemented](#not-yet-implemented-follow-up-work) below for
@@ -65,13 +73,16 @@ what's planned but not built.
 - **`app/src/main/java/org/castoff/control/settings/`** -- `HostSettings.kt`, a DataStore-backed
   store for the user-configured TV box host/port.
 - **`app/src/main/java/org/castoff/control/ui/`** -- the Compose UI: `CastoffApp.kt`'s navigation
-  shell (shared top bar with the connection indicator, bottom nav between tabs) and its two tabs,
-  `ControlScreen.kt` (queue + playback, pinned controls) and `SettingsScreen.kt` (TV box host/port).
+  shell (shared top bar with the connection indicator, bottom nav between tabs) and its three tabs,
+  `ControlScreen.kt` (queue + playback, pinned controls), `WallpapersScreen.kt` (stored-image
+  thumbnail grid and wallpaper tagging), and `SettingsScreen.kt` (TV box host/port).
 - **`app/src/main/java/org/castoff/control/share/`** -- `ShareReceiverActivity.kt`, the
   `ACTION_SEND`/`ACTION_SEND_MULTIPLE` handler, plus `ImageSharePrompt.kt`'s "add to queue / set as
   wallpaper" dialog for an image share.
 - **`app/src/main/java/org/castoff/control/upload/`** -- `ImageUploadClient.kt`, the HTTP client
-  for the daemon's `/images` upload endpoint (a separate transport/port from FCast, see below).
+  for the daemon's `/images` endpoint (a separate transport/port from FCast, see below): uploading
+  an image, listing every stored image (the wallpapers screen's source), and the URL a stored
+  image's or a queued item's thumbnail loads from.
 
 ### Why Kotlin + Jetpack Compose
 
@@ -107,7 +118,7 @@ Opcodes this client sends:
 | `QueueJumpBackward` (17, private extension) | the control screen's Previous button |
 | `ClearQueue` (18, private extension) | the control screen's clear-queue button |
 | `QueueJumpToIndex` (19, private extension) | tapping an item in the control screen's queue list |
-| `SetImageWallpaper` (20, private extension) | an uploaded image is tagged for idle-screen wallpaper rotation from the image-share prompt |
+| `SetImageWallpaper` (20, private extension) | an uploaded image is tagged for idle-screen wallpaper rotation from the image-share prompt, or toggled from the Wallpapers tab |
 
 `SetSpeed` and `Version` are decoded on the wire-format level (see `Opcode.kt`) but not yet wired
 to any UI action. `ClearQueue` (18) and `QueueJumpToIndex` (19) are further daemon-side private
@@ -147,6 +158,27 @@ that upload endpoint and the FCast control port are plain HTTP/TCP with no TLS, 
 only known at runtime from user input, so a static Network Security Config scoped to one host
 isn't practical -- the manifest instead sets a blanket `android:usesCleartextTraffic="true"`.
 
+### Wallpapers screen and thumbnails
+
+The Wallpapers tab (`WallpapersScreen.kt`) lists every image the daemon has stored via
+`ImageUploadClient.list()` (`GET /images`), loading each thumbnail straight from `GET /images/<id>`
+with [Coil](https://coil-kt.github.io/coil/) -- the simplest image-loading library to add here,
+since nothing in `build.gradle.kts` already pulled one in. A checkmark overlay marks the images
+currently tagged for idle-screen wallpaper rotation; tapping a thumbnail sends `SetImageWallpaper`
+to flip that tag, the same opcode the image-share prompt uses. Unlike the play queue, the daemon
+has no push notification for this list changing, so it's refreshed once per connection and via a
+manual refresh button on the screen itself.
+
+The play queue list's per-row thumbnail (`ControlScreen.kt`) comes from the daemon's
+`QueueItemMessage.thumbnail` field: a YouTube item's `yt-dlp`-resolved thumbnail arrives as an
+already-absolute URL, while an uploaded-image item's own thumbnail arrives as a bare
+`/images/<id>` path (the daemon doesn't know this app's externally-visible host for the image
+port) that `ImageUploadClient.resolveThumbnailUrl` turns into a full URL using the same host and
+default image port `ImageUploadClient` already uploads to. A row with neither (a Jellyfin tab, a
+plain direct URL with no resolvable thumbnail) shows a generic placeholder icon instead. The daemon
+never generates or proxies a thumbnail itself in either case -- only sources that already have one
+get one shown.
+
 ## Building and running
 
 ### Requirements
@@ -157,7 +189,7 @@ isn't practical -- the manifest instead sets a blanket `android:usesCleartextTra
 ### Build and test from the command line
 
 ```sh
-./gradlew test          # unit tests (FCast framing, messages, playback interpolation, queue commands, image upload/share)
+./gradlew test          # unit tests (FCast framing, messages, playback interpolation, queue commands, image upload/share/listing)
 ./gradlew assembleDebug  # builds app/build/outputs/apk/debug/app-debug.apk
 ```
 

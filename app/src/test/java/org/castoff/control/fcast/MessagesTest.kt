@@ -101,6 +101,30 @@ class MessagesTest {
     }
 
     @Test
+    fun `queue item message deserializes an absolute thumbnail url for a youtube item`() {
+        val decoded = Json.decodeFromString(
+            QueueItemMessage.serializer(),
+            """{"url":"https://youtube.example/v","thumbnail":"https://i.ytimg.example/thumb.jpg"}""",
+        )
+        assertEquals("https://i.ytimg.example/thumb.jpg", decoded.thumbnail)
+    }
+
+    @Test
+    fun `queue item message deserializes a relative images path thumbnail for an uploaded image`() {
+        val decoded = Json.decodeFromString(
+            QueueItemMessage.serializer(),
+            """{"url":"file:///var/castoff/images/abc.png","thumbnail":"/images/abc"}""",
+        )
+        assertEquals("/images/abc", decoded.thumbnail)
+    }
+
+    @Test
+    fun `queue item message deserializes a null thumbnail when none is available`() {
+        val decoded = Json.decodeFromString(QueueItemMessage.serializer(), """{"url":"https://a"}""")
+        assertEquals(null, decoded.thumbnail)
+    }
+
+    @Test
     fun `queue jump to index message serializes the index field`() {
         val encoded = json.encodeToString(QueueJumpToIndexMessage(index = 3))
         assertEquals("""{"index":3}""", encoded)

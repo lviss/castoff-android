@@ -6,6 +6,7 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
@@ -18,6 +19,21 @@ data class UploadedImage(
     val id: String,
     val url: String,
     val container: String,
+)
+
+/**
+ * One entry in `GET /images`'s listing, as returned by the daemon's
+ * `upload.rs` (`ImageListItem`): every stored image's id, original upload
+ * content type, and whether it's currently tagged for idle-screen wallpaper
+ * rotation. The wallpapers screen's source for its thumbnail grid --
+ * [ImageUploadClient.imageUrl] turns [id] into the `GET /images/<id>` URL
+ * that fetches its bytes.
+ */
+@Serializable
+data class StoredImageInfo(
+    val id: String,
+    val contentType: String,
+    val wallpaper: Boolean,
 )
 
 /**
@@ -59,10 +75,55 @@ class ImageUploadClient(private val host: String, private val port: Int = DEFAUL
             }
         }
 
+    /** `GET /images`: every image the daemon has stored, for the wallpapers screen's thumbnail grid. */
+    suspend fun list(): Result<List<StoredImageInfo>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = URL("http://$host:$port/images").openConnection() as HttpURLConnection
+                try {
+                    connection.requestMethod = "GET"
+                    connection.connectTimeout = CONNECT_TIMEOUT_MS
+                    connection.readTimeout = READ_TIMEOUT_MS
+
+                    val status = connection.responseCode
+                    if (status !in 200..299) {
+                        val error = connection.errorStream?.readBytes()?.toString(Charsets.UTF_8)
+                        throw IOException("list failed ($status): ${error ?: "no response body"}")
+                    }
+                    val responseBody = connection.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
+                    json.decodeFromString(ListSerializer(StoredImageInfo.serializer()), responseBody)
+                } finally {
+                    connection.disconnect()
+                }
+            }
+        }
+
+    /** The `GET /images/<id>` URL this client's host/port serves [id]'s bytes from. */
+    fun imageUrl(id: String): String = "http://$host:$port/images/$id"
+
     companion object {
         /** Matches the daemon's `upload::DEFAULT_UPLOAD_PORT`; the daemon overrides it via `CASTOFF_IMAGE_PORT`. */
         const val DEFAULT_PORT = 46900
         private const val CONNECT_TIMEOUT_MS = 5000
         private const val READ_TIMEOUT_MS = 15000
+
+        /**
+         * Resolves a `QueueItemMessage.thumbnail` value (`FCastClient`'s
+         * `Messages.kt`) into a URL this app can load directly: already
+         * absolute for a YouTube thumbnail (the daemon's `yt-dlp` lookup), or
+         * a path like `/images/<id>` for an uploaded image's own thumbnail --
+         * see `images.rs`'s `thumbnail_path_for_file_url` on the daemon side,
+         * which deliberately returns that bare path rather than a full URL
+         * since it doesn't know the image port's externally-visible host.
+         * `null` for anything without a thumbnail at all.
+         */
+        fun resolveThumbnailUrl(host: String, thumbnail: String?): String? {
+            if (thumbnail.isNullOrBlank()) return null
+            return if (thumbnail.startsWith("http://") || thumbnail.startsWith("https://")) {
+                thumbnail
+            } else {
+                "http://$host:$DEFAULT_PORT$thumbnail"
+            }
+        }
     }
 }
