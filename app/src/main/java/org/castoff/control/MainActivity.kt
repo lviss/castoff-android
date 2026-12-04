@@ -367,8 +367,8 @@ class MainActivity : ComponentActivity() {
                             scope.launch {
                                 hostSettings.save(selected.address, selected.port)
                                 uiState = uiState.copy(settingsStatusMessage = "Saved")
+                                reconnectToken++
                             }
-                            reconnectToken++
                         },
                         onPlayPauseToggle = {
                             val client = clientOrNull() ?: return@CastoffApp
