@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -19,17 +20,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** The app's two top-level destinations, reachable from the bottom navigation bar. */
+/** The app's top-level destinations, reachable from the bottom navigation bar. */
 enum class AppTab(val label: String) {
     CONTROL("Control"),
+    WALLPAPERS("Wallpapers"),
     SETTINGS("Settings"),
 }
 
 /**
  * The app's navigation shell: a connection indicator hoisted into a shared top
- * bar above both [AppTab]s -- so it's structurally present on every screen
+ * bar above every [AppTab] -- so it's structurally present on every screen
  * rather than duplicated per screen -- and a bottom navigation bar switching
- * between [ControlScreen] (queue + playback, pinned controls) and
+ * between [ControlScreen] (queue + playback, pinned controls),
+ * [WallpapersScreen] (stored-image thumbnail grid and wallpaper tagging), and
  * [SettingsScreen] (TV box host/port).
  */
 @Composable
@@ -50,6 +53,9 @@ fun CastoffApp(
     onSeekFinished: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onVolumeChangeFinished: () -> Unit,
+    wallpapersState: WallpapersUiState,
+    onWallpapersRefresh: () -> Unit,
+    onToggleWallpaper: (String) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.CONTROL) }
 
@@ -67,6 +73,12 @@ fun CastoffApp(
                     onClick = { selectedTab = AppTab.CONTROL },
                     icon = { Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null) },
                     label = { Text(AppTab.CONTROL.label) },
+                )
+                NavigationBarItem(
+                    selected = selectedTab == AppTab.WALLPAPERS,
+                    onClick = { selectedTab = AppTab.WALLPAPERS },
+                    icon = { Icon(imageVector = Icons.Filled.Wallpaper, contentDescription = null) },
+                    label = { Text(AppTab.WALLPAPERS.label) },
                 )
                 NavigationBarItem(
                     selected = selectedTab == AppTab.SETTINGS,
@@ -91,6 +103,13 @@ fun CastoffApp(
                 onSeekFinished = onSeekFinished,
                 onVolumeChange = onVolumeChange,
                 onVolumeChangeFinished = onVolumeChangeFinished,
+                modifier = Modifier.padding(contentPadding),
+            )
+
+            AppTab.WALLPAPERS -> WallpapersScreen(
+                state = wallpapersState,
+                onRefresh = onWallpapersRefresh,
+                onToggleWallpaper = onToggleWallpaper,
                 modifier = Modifier.padding(contentPadding),
             )
 
