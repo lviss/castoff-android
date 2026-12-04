@@ -34,7 +34,10 @@ fun withHostRecorded(history: List<TvHost>, newest: TvHost, maxEntries: Int = MA
     (listOf(newest) + history.filterNot { it.address == newest.address && it.port == newest.port })
         .take(maxEntries)
 
-/** Persists the user-configured castoff daemon host/port (SharedPreferences-equivalent via DataStore). */
+/**
+ * Persists the user-configured castoff daemon host/port and the history of
+ * previously connected endpoints (SharedPreferences-equivalent via DataStore).
+ */
 class HostSettings(private val context: Context) {
 
     private val json = Json { ignoreUnknownKeys = true }
