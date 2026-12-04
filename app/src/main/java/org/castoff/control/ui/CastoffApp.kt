@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.castoff.control.settings.TvHost
 
 /** The app's top-level destinations, reachable from the bottom navigation bar. */
 enum class AppTab(val label: String) {
@@ -44,6 +45,8 @@ fun CastoffApp(
     onHostAddressChange: (String) -> Unit,
     onHostPortChange: (String) -> Unit,
     onSaveHost: () -> Unit,
+    hostHistory: List<TvHost>,
+    onSelectHost: (TvHost) -> Unit,
     onPlayPauseToggle: () -> Unit,
     onStop: () -> Unit,
     onQueueJumpBackward: () -> Unit,
@@ -123,6 +126,8 @@ fun CastoffApp(
                 onHostAddressChange = onHostAddressChange,
                 onHostPortChange = onHostPortChange,
                 onSaveHost = onSaveHost,
+                hostHistory = hostHistory,
+                onSelectHost = onSelectHost,
                 modifier = Modifier.padding(contentPadding),
             )
         }
