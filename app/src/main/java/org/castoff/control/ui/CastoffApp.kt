@@ -2,6 +2,7 @@ package org.castoff.control.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -61,7 +62,11 @@ fun CastoffApp(
 
     Scaffold(
         topBar = {
-            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+            Column(
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+            ) {
                 Text(text = "Castoff Control", style = MaterialTheme.typography.headlineSmall)
                 ConnectionRow(connection = connection, onConnect = onConnect)
             }
