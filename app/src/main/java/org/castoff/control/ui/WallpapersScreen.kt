@@ -101,14 +101,14 @@ fun WallpapersScreen(
 
         when {
             state.isLoading && state.images.isEmpty() -> Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
             }
 
             state.images.isEmpty() -> Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -121,7 +121,7 @@ fun WallpapersScreen(
                 columns = GridCells.Adaptive(minSize = 96.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 items(state.images, key = { it.id }) { image ->
                     WallpaperTile(
