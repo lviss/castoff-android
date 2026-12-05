@@ -74,6 +74,10 @@ class MainActivity : ComponentActivity() {
                     // emission (i.e. every Save) restarts the connection below.
                     val savedHost by hostSettings.hostFlow.collectAsState(initial = null)
 
+                    // Every distinct endpoint ever successfully connected to, most
+                    // recent first, shown on the Settings screen for quick switching.
+                    val hostHistory by hostSettings.historyFlow.collectAsState(initial = emptyList())
+
                     LaunchedEffect(Unit) {
                         val saved = hostSettings.current()
                         uiState = uiState.copy(
@@ -251,6 +255,7 @@ class MainActivity : ComponentActivity() {
 
                                 StatusEvent.Connected -> {
                                     connection = ConnectionStatus.connected(host.address, host.port)
+                                    scope.launch { hostSettings.recordConnected(host) }
                                     // The status connection stays read-only apart from its
                                     // heartbeat (see FCastStatusListener's doc), so the
                                     // initial queue -- unlike playback, which the daemon
@@ -351,6 +356,18 @@ class MainActivity : ComponentActivity() {
                             scope.launch {
                                 hostSettings.save(uiState.hostAddress, port)
                                 uiState = uiState.copy(settingsStatusMessage = "Saved")
+                            }
+                        },
+                        hostHistory = hostHistory,
+                        onSelectHost = { selected ->
+                            uiState = uiState.copy(
+                                hostAddress = selected.address,
+                                hostPort = selected.port.toString(),
+                            )
+                            scope.launch {
+                                hostSettings.save(selected.address, selected.port)
+                                uiState = uiState.copy(settingsStatusMessage = "Saved")
+                                reconnectToken++
                             }
                         },
                         onPlayPauseToggle = {

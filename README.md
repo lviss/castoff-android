@@ -14,8 +14,9 @@ external wire protocol, not something that needs monorepo coupling, and the tool
 ## What works today
 
 - A Control tab: resume/pause toggle, stop, and a volume slider, sent as FCast commands to a TV
-  box at a host/port configured once on its own Settings tab (persisted locally). No
-  mDNS/auto-discovery yet -- see below.
+  box at a host/port configured once on its own Settings tab (persisted locally). The Settings
+  tab also lists every endpoint ever successfully connected to, most recent first, so switching
+  back to one is a tap instead of retyping it. No mDNS/auto-discovery yet -- see below.
 - A live playback progress bar on the Control tab, fed by `PlaybackUpdate` frames the daemon pushes
   over a persistent connection and interpolated locally between pushes, so it advances
   continuously rather than once a second. Dragging it sends a `Seek` once the drag finishes
@@ -71,7 +72,8 @@ what's planned but not built.
   lifecycle (`FCastStatusListener.kt`), and the local position-interpolation rule
   (`PlaybackPosition.kt`).
 - **`app/src/main/java/org/castoff/control/settings/`** -- `HostSettings.kt`, a DataStore-backed
-  store for the user-configured TV box host/port.
+  store for the user-configured TV box host/port and the history of previously connected
+  endpoints.
 - **`app/src/main/java/org/castoff/control/ui/`** -- the Compose UI: `CastoffApp.kt`'s navigation
   shell (shared top bar with the connection indicator, bottom nav between tabs) and its three tabs,
   `ControlScreen.kt` (queue + playback, pinned controls), `WallpapersScreen.kt` (stored-image
