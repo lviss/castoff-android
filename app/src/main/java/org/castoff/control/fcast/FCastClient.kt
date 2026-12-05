@@ -100,6 +100,30 @@ class FCastClient(private val host: String, private val port: Int = DEFAULT_PORT
                 json.decodeFromString(ImageWallpaperUpdateMessage.serializer(), body.toString(Charsets.UTF_8))
             }
 
+    /**
+     * castoff private extension: asks for the current idle-screen settings
+     * (clock format, picture rotation interval); replies with
+     * [IdleSettingsUpdateMessage].
+     */
+    suspend fun requestIdleSettings(): Result<IdleSettingsUpdateMessage> =
+        sendCommand(Opcode.REQUEST_IDLE_SETTINGS).mapCatching { frame ->
+            val body = requireNotNull(frame?.body) { "expected an IdleSettingsUpdate reply to RequestIdleSettings" }
+            json.decodeFromString(IdleSettingsUpdateMessage.serializer(), body.toString(Charsets.UTF_8))
+        }
+
+    /**
+     * castoff private extension: sets the idle-screen settings (both fields
+     * always sent together); replies with [IdleSettingsUpdateMessage].
+     */
+    suspend fun setIdleSettings(twentyFourHourClock: Boolean, pictureDurationSecs: Int): Result<IdleSettingsUpdateMessage> =
+        sendCommand(
+            Opcode.SET_IDLE_SETTINGS,
+            json.encodeToString(SetIdleSettingsMessage(twentyFourHourClock, pictureDurationSecs)),
+        ).mapCatching { frame ->
+            val body = requireNotNull(frame?.body) { "expected an IdleSettingsUpdate reply to SetIdleSettings" }
+            json.decodeFromString(IdleSettingsUpdateMessage.serializer(), body.toString(Charsets.UTF_8))
+        }
+
     private suspend fun sendCommand(opcode: Opcode, jsonBody: String? = null): Result<Frame?> =
         withContext(Dispatchers.IO) {
             runCatching {

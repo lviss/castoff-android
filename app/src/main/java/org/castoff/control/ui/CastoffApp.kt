@@ -60,6 +60,9 @@ fun CastoffApp(
     wallpapersState: WallpapersUiState,
     onWallpapersRefresh: () -> Unit,
     onToggleWallpaper: (String) -> Unit,
+    idleSettingsState: IdleSettingsUiState,
+    onToggleClockFormat: () -> Unit,
+    onPictureDurationSelect: (Int) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.CONTROL) }
 
@@ -128,6 +131,9 @@ fun CastoffApp(
                 onSaveHost = onSaveHost,
                 hostHistory = hostHistory,
                 onSelectHost = onSelectHost,
+                idleSettingsState = idleSettingsState,
+                onToggleClockFormat = onToggleClockFormat,
+                onPictureDurationSelect = onPictureDurationSelect,
                 modifier = Modifier.padding(contentPadding),
             )
         }

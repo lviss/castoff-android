@@ -56,6 +56,10 @@ external wire protocol, not something that needs monorepo coupling, and the tool
   wallpaper rotation; tapping a thumbnail toggles that tag via the same `SetImageWallpaper` FCast
   opcode the image-share prompt uses. The daemon never pushes a change to this list on its own, so
   it's refreshed on connect and via a manual refresh button on the screen itself.
+- Idle-screen settings on the Settings tab: a 24-hour/AM-PM clock toggle and a picture-duration
+  picker (10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min) for the idle-screen wallpaper
+  rotation. Fetched from the daemon once per connection (`RequestIdleSettings`) and sent whenever
+  changed (`SetIdleSettings`, castoff's private FCast extension, see below).
 
 That's it: no media browsing, no Jellyfin, no now-playing metadata (title/artist/artwork) for the
 currently playing item. See [Not yet implemented](#not-yet-implemented-follow-up-work) below for
@@ -77,7 +81,8 @@ what's planned but not built.
 - **`app/src/main/java/org/castoff/control/ui/`** -- the Compose UI: `CastoffApp.kt`'s navigation
   shell (shared top bar with the connection indicator, bottom nav between tabs) and its three tabs,
   `ControlScreen.kt` (queue + playback, pinned controls), `WallpapersScreen.kt` (stored-image
-  thumbnail grid and wallpaper tagging), and `SettingsScreen.kt` (TV box host/port).
+  thumbnail grid and wallpaper tagging), and `SettingsScreen.kt` (TV box host/port, plus the
+  idle-screen clock-format and picture-duration controls).
 - **`app/src/main/java/org/castoff/control/share/`** -- `ShareReceiverActivity.kt`, the
   `ACTION_SEND`/`ACTION_SEND_MULTIPLE` handler, plus `ImageSharePrompt.kt`'s "add to queue / set as
   wallpaper" dialog for an image share.
@@ -121,6 +126,8 @@ Opcodes this client sends:
 | `ClearQueue` (18, private extension) | the control screen's clear-queue button |
 | `QueueJumpToIndex` (19, private extension) | tapping an item in the control screen's queue list |
 | `SetImageWallpaper` (20, private extension) | an uploaded image is tagged for idle-screen wallpaper rotation from the image-share prompt, or toggled from the Wallpapers tab |
+| `RequestIdleSettings` (22, private extension) | once, right after the status connection reports `Connected`, to seed the Settings tab's idle-screen controls |
+| `SetIdleSettings` (23, private extension) | the Settings tab's clock-format toggle or picture-duration picker |
 
 `SetSpeed` and `Version` are decoded on the wire-format level (see `Opcode.kt`) but not yet wired
 to any UI action. `ClearQueue` (18) and `QueueJumpToIndex` (19) are further daemon-side private
@@ -131,7 +138,9 @@ persistent connection (`FCastStatusListener`) and uses them to drive the progres
 `VolumeUpdate` (7) and `PlaybackError` (9) are decoded on the wire-format level but not acted on
 yet. `QueueState` (15, private extension) pushes on that same connection drive the queue list, the
 same push-on-change model `PlaybackUpdate` uses. `ImageWallpaperUpdate` (21, private extension) is
-`SetImageWallpaper`'s reply, decoded to confirm the tag that was just set.
+`SetImageWallpaper`'s reply, decoded to confirm the tag that was just set. `IdleSettingsUpdate`
+(24, private extension) is the reply to both `RequestIdleSettings` and `SetIdleSettings`,
+decoded to populate/confirm the Settings tab's idle-screen controls.
 
 Opcodes 14-19 (`RequestQueue`/`QueueState`/`QueueJumpForward`/`QueueJumpBackward`/`ClearQueue`/
 `QueueJumpToIndex`) are castoff's own private FCast extension for the play queue -- FCast v2 itself
@@ -141,6 +150,9 @@ persistence across a restart).
 Opcodes 20/21 (`SetImageWallpaper`/`ImageWallpaperUpdate`) are a second, separate private
 extension for tagging an uploaded image for idle-screen wallpaper rotation; see "Image sharing"
 below and the daemon README's "Image uploads (private extension)" section.
+Opcodes 22-24 (`RequestIdleSettings`/`SetIdleSettings`/`IdleSettingsUpdate`) are a third private
+extension for the idle-screen clock format and picture-rotation duration, get/settable from the
+Settings tab; see the daemon's `daemon/src/settings.rs` for the authoritative shape.
 
 ### Image sharing
 
