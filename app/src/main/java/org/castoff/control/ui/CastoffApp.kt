@@ -63,6 +63,8 @@ fun CastoffApp(
     idleSettingsState: IdleSettingsUiState,
     onToggleClockFormat: () -> Unit,
     onPictureDurationSelect: (Int) -> Unit,
+    onDeleteWallpaper: (String) -> Unit,
+    onDeleteAllWallpapers: () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.CONTROL) }
 
@@ -121,6 +123,8 @@ fun CastoffApp(
                 state = wallpapersState,
                 onRefresh = onWallpapersRefresh,
                 onToggleWallpaper = onToggleWallpaper,
+                onDelete = onDeleteWallpaper,
+                onDeleteAll = onDeleteAllWallpapers,
                 modifier = Modifier.padding(contentPadding),
             )
 

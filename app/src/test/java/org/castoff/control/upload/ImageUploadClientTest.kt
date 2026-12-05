@@ -186,6 +186,71 @@ class ImageUploadClientTest {
     }
 
     @Test
+    fun `delete sends DELETE to images id and succeeds on a 204`() = runBlocking {
+        val server = ServerSocket(0)
+        lateinit var received: ReceivedRequest
+        val serverJob = launch(Dispatchers.IO) {
+            val socket = server.accept()
+            received = readRequest(socket.getInputStream())
+            writeResponse(socket.getOutputStream(), 204, "No Content", "")
+            socket.close()
+        }
+
+        val client = ImageUploadClient("127.0.0.1", server.localPort)
+        val result = withTimeout(5000) { client.delete("abc123") }
+
+        serverJob.join()
+        server.close()
+
+        assertEquals("DELETE", received.method)
+        assertEquals("/images/abc123", received.path)
+        assertTrue(result.isSuccess)
+    }
+
+    @Test
+    fun `delete surfaces a failure for an unknown id's 404`() = runBlocking {
+        val server = ServerSocket(0)
+        val serverJob = launch(Dispatchers.IO) {
+            val socket = server.accept()
+            readRequest(socket.getInputStream())
+            writeResponse(socket.getOutputStream(), 404, "Not Found", "no such image")
+            socket.close()
+        }
+
+        val client = ImageUploadClient("127.0.0.1", server.localPort)
+        val result = withTimeout(5000) { client.delete("missing") }
+
+        serverJob.join()
+        server.close()
+
+        assertTrue(result.isFailure)
+        val message = result.exceptionOrNull()?.message.orEmpty()
+        assertTrue("expected the status code in: $message", message.contains("404"))
+    }
+
+    @Test
+    fun `deleteAll sends DELETE to images and succeeds on its always-204 reply`() = runBlocking {
+        val server = ServerSocket(0)
+        lateinit var received: ReceivedRequest
+        val serverJob = launch(Dispatchers.IO) {
+            val socket = server.accept()
+            received = readRequest(socket.getInputStream())
+            writeResponse(socket.getOutputStream(), 204, "No Content", "")
+            socket.close()
+        }
+
+        val client = ImageUploadClient("127.0.0.1", server.localPort)
+        val result = withTimeout(5000) { client.deleteAll() }
+
+        serverJob.join()
+        server.close()
+
+        assertEquals("DELETE", received.method)
+        assertEquals("/images", received.path)
+        assertTrue(result.isSuccess)
+    }
+
+    @Test
     fun `imageUrl builds the GET images id URL from this client's own host and port`() {
         val client = ImageUploadClient("tv-box", 46900)
         assertEquals("http://tv-box:46900/images/abc123", client.imageUrl("abc123"))

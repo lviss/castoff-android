@@ -216,11 +216,12 @@ class MainActivity : ComponentActivity() {
                     // the reply matching the latest issued request is applied.
                     // Bumping it on reset also drops any reply still in flight from
                     // before a disconnect/host change, since `scope` outlives the
-                    // connection effect that calls resetWallpapers(). onToggleWallpaper
-                    // bumps it and checks it too, since its SetImageWallpaper reply
-                    // also writes wallpapersState: the bump keeps an earlier refresh
-                    // from clobbering the toggle, and the check keeps the toggle's own
-                    // reply from landing on state a later reset/refresh has replaced.
+                    // connection effect that calls resetWallpapers(). onToggleWallpaper,
+                    // onDeleteWallpaper, and onDeleteAllWallpapers each bump it and check
+                    // it too, since their replies also write wallpapersState: the bump
+                    // keeps an earlier refresh from clobbering the toggle/delete, and the
+                    // check keeps a toggle/delete's own reply from landing on state a
+                    // later reset/refresh has replaced.
                     var wallpapersRequestId by remember { mutableStateOf(0L) }
 
                     fun resetWallpapers() {
@@ -608,6 +609,37 @@ class MainActivity : ComponentActivity() {
                                             statusMessage = "Error: ${e.message}",
                                         )
                                     },
+                                )
+                            }
+                        },
+                        onDeleteWallpaper = { id ->
+                            val address = uiState.hostAddress
+                            if (address.isBlank()) return@CastoffApp
+                            val requestId = ++wallpapersRequestId
+                            scope.launch {
+                                val result = ImageUploadClient(address).delete(id)
+                                if (requestId != wallpapersRequestId) return@launch
+                                wallpapersState = result.fold(
+                                    onSuccess = {
+                                        wallpapersState.copy(
+                                            images = wallpapersState.images.filterNot { it.id == id },
+                                            statusMessage = null,
+                                        )
+                                    },
+                                    onFailure = { e -> wallpapersState.copy(statusMessage = "Error: ${e.message}") },
+                                )
+                            }
+                        },
+                        onDeleteAllWallpapers = {
+                            val address = uiState.hostAddress
+                            if (address.isBlank()) return@CastoffApp
+                            val requestId = ++wallpapersRequestId
+                            scope.launch {
+                                val result = ImageUploadClient(address).deleteAll()
+                                if (requestId != wallpapersRequestId) return@launch
+                                wallpapersState = result.fold(
+                                    onSuccess = { wallpapersState.copy(images = emptyList(), statusMessage = null) },
+                                    onFailure = { e -> wallpapersState.copy(statusMessage = "Error: ${e.message}") },
                                 )
                             }
                         },
