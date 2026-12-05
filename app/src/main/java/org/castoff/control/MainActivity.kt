@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -174,6 +175,7 @@ class MainActivity : ComponentActivity() {
                     // wallpapers list's request-counter (which has no such ordering field).
                     var idleSettingsState by remember { mutableStateOf(IdleSettingsUiState()) }
                     var lastIdleSettingsGenerationTime by remember { mutableStateOf<Long?>(null) }
+                    var idleSettingsWriteJob by remember { mutableStateOf<Job?>(null) }
                     fun resetIdleSettings() {
                         lastIdleSettingsGenerationTime = null
                         idleSettingsState = IdleSettingsUiState()
@@ -301,6 +303,9 @@ class MainActivity : ComponentActivity() {
                                     launch {
                                         FCastClient(host.address, host.port).requestIdleSettings()
                                             .onSuccess { applyIdleSettings(it) }
+                                            .onFailure { e ->
+                                                idleSettingsState = idleSettingsState.copy(statusMessage = "Error: ${e.message}")
+                                            }
                                     }
                                     refreshWallpapers()
                                 }
@@ -550,15 +555,11 @@ class MainActivity : ComponentActivity() {
                             if (!idleSettingsState.isLoaded) return@CastoffApp
                             val previousValue = idleSettingsState.twentyFourHourClock
                             val target = !previousValue
-                            val durationTarget = idleSettingsState.pictureDurationSecs
-                            // Optimistically applied before the round-trip (a fresh
-                            // TCP connect+write+read per FCastClient's one-shot-
-                            // connection design) so a concurrent tap on the other
-                            // control reads this intended value instead of the
-                            // stale, not-yet-confirmed one.
                             idleSettingsState = idleSettingsState.copy(twentyFourHourClock = target, statusMessage = null)
-                            scope.launch {
-                                val result = client.setIdleSettings(target, durationTarget)
+                            val previousJob = idleSettingsWriteJob
+                            idleSettingsWriteJob = scope.launch {
+                                previousJob?.join()
+                                val result = client.setIdleSettings(target, idleSettingsState.pictureDurationSecs)
                                 idleSettingsState = result.fold(
                                     onSuccess = { update ->
                                         applyIdleSettings(update)
@@ -577,11 +578,11 @@ class MainActivity : ComponentActivity() {
                             val client = clientOrNull() ?: return@CastoffApp
                             if (!idleSettingsState.isLoaded) return@CastoffApp
                             val previousValue = idleSettingsState.pictureDurationSecs
-                            val clockTarget = idleSettingsState.twentyFourHourClock
-                            // Same optimistic-update reasoning as onToggleClockFormat.
                             idleSettingsState = idleSettingsState.copy(pictureDurationSecs = seconds, statusMessage = null)
-                            scope.launch {
-                                val result = client.setIdleSettings(clockTarget, seconds)
+                            val previousJob = idleSettingsWriteJob
+                            idleSettingsWriteJob = scope.launch {
+                                previousJob?.join()
+                                val result = client.setIdleSettings(idleSettingsState.twentyFourHourClock, seconds)
                                 idleSettingsState = result.fold(
                                     onSuccess = { update ->
                                         applyIdleSettings(update)
