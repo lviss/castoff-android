@@ -55,7 +55,9 @@ external wire protocol, not something that needs monorepo coupling, and the tool
   straight from `GET /images/<id>`. A checkmark marks the images currently tagged for idle-screen
   wallpaper rotation; tapping a thumbnail toggles that tag via the same `SetImageWallpaper` FCast
   opcode the image-share prompt uses. The daemon never pushes a change to this list on its own, so
-  it's refreshed on connect and via a manual refresh button on the screen itself.
+  it's refreshed on connect and via a manual refresh button on the screen itself. Each thumbnail
+  also has a delete button, and a toolbar button deletes every stored image at once; both confirm
+  with a dialog first.
 - Idle-screen settings on the Settings tab: a 24-hour/AM-PM clock toggle and a picture-duration
   picker (10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min) for the idle-screen wallpaper
   rotation. Fetched from the daemon once per connection (`RequestIdleSettings`); the controls
@@ -89,8 +91,8 @@ what's planned but not built.
   wallpaper" dialog for an image share.
 - **`app/src/main/java/org/castoff/control/upload/`** -- `ImageUploadClient.kt`, the HTTP client
   for the daemon's `/images` endpoint (a separate transport/port from FCast, see below): uploading
-  an image, listing every stored image (the wallpapers screen's source), and the URL a stored
-  image's or a queued item's thumbnail loads from.
+  an image, listing every stored image (the wallpapers screen's source), deleting one or all of
+  them, and the URL a stored image's or a queued item's thumbnail loads from.
 
 ### Why Kotlin + Jetpack Compose
 
@@ -181,7 +183,10 @@ since nothing in `build.gradle.kts` already pulled one in. A checkmark overlay m
 currently tagged for idle-screen wallpaper rotation; tapping a thumbnail sends `SetImageWallpaper`
 to flip that tag, the same opcode the image-share prompt uses. Unlike the play queue, the daemon
 has no push notification for this list changing, so it's refreshed once per connection and via a
-manual refresh button on the screen itself.
+manual refresh button on the screen itself. A trash icon on each thumbnail sends `DELETE
+/images/<id>` (`ImageUploadClient.delete`) after a confirmation dialog, and a toolbar "delete all"
+button sends `DELETE /images` (`ImageUploadClient.deleteAll`) the same way; both remove the
+corresponding entries from the grid locally on success rather than waiting for a refresh.
 
 The play queue list's per-row thumbnail (`ControlScreen.kt`) comes from the daemon's
 `QueueItemMessage.thumbnail` field: a YouTube item's `yt-dlp`-resolved thumbnail arrives as an
@@ -203,7 +208,7 @@ get one shown.
 ### Build and test from the command line
 
 ```sh
-./gradlew test          # unit tests (FCast framing, messages, playback interpolation, queue commands, image upload/share/listing)
+./gradlew test          # unit tests (FCast framing, messages, playback interpolation, queue commands, image upload/share/listing/delete)
 ./gradlew assembleDebug  # builds app/build/outputs/apk/debug/app-debug.apk
 ```
 

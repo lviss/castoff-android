@@ -62,11 +62,13 @@ data class WallpapersUiState(
  * [org.castoff.control.upload.ImageUploadClient.list]), as a thumbnail grid
  * loaded straight from `GET /images/<id>`. A checkmark marks the images
  * currently tagged for idle-screen wallpaper rotation; tapping a thumbnail
- * toggles that tag via the daemon's `SetImageWallpaper` FCast opcode. Unlike
- * the play queue, the daemon never pushes a change to this list on its own
- * (no upload/tag notification extension exists), so a manual refresh action
- * is offered alongside whatever automatic refresh the caller wires up (e.g.
- * on connect).
+ * toggles that tag via the daemon's `SetImageWallpaper` FCast opcode. Each
+ * thumbnail's trash icon and the toolbar's "delete all" icon each confirm
+ * with a dialog before calling [onDelete]/[onDeleteAll]. Unlike the play
+ * queue, the daemon never pushes a change to this list on its own (no
+ * upload/tag notification extension exists), so a manual refresh action is
+ * offered alongside whatever automatic refresh the caller wires up (e.g. on
+ * connect).
  */
 @Composable
 fun WallpapersScreen(
