@@ -49,6 +49,14 @@ enum class PictureDurationOption(val seconds: Int, val label: String) {
 data class IdleSettingsUiState(
     val twentyFourHourClock: Boolean = true,
     val pictureDurationSecs: Int = PictureDurationOption.ONE_MINUTE.seconds,
+    /**
+     * Whether the fields above reflect a daemon-confirmed value rather than
+     * just the struct's local defaults. The controls below stay disabled
+     * until this is true, since `SetIdleSettings` always sends both fields
+     * together -- sending a change before the real value of the other field
+     * is known would silently overwrite it with a guessed default.
+     */
+    val isLoaded: Boolean = false,
     /** Feedback from a failed `RequestIdleSettings`/`SetIdleSettings`. */
     val statusMessage: String? = null,
 )
@@ -112,7 +120,11 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = "24-hour clock")
-            Switch(checked = idleSettingsState.twentyFourHourClock, onCheckedChange = { onToggleClockFormat() })
+            Switch(
+                checked = idleSettingsState.twentyFourHourClock,
+                onCheckedChange = { onToggleClockFormat() },
+                enabled = idleSettingsState.isLoaded,
+            )
         }
         Text(text = "Picture duration", style = MaterialTheme.typography.bodyMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -121,6 +133,7 @@ fun SettingsScreen(
                     selected = option.seconds == idleSettingsState.pictureDurationSecs,
                     onClick = { onPictureDurationSelect(option.seconds) },
                     label = { Text(option.label) },
+                    enabled = idleSettingsState.isLoaded,
                 )
             }
         }

@@ -185,6 +185,7 @@ class MainActivity : ComponentActivity() {
                         idleSettingsState = idleSettingsState.copy(
                             twentyFourHourClock = update.twentyFourHourClock,
                             pictureDurationSecs = update.pictureDurationSecs,
+                            isLoaded = true,
                             statusMessage = null,
                         )
                     }
@@ -546,28 +547,52 @@ class MainActivity : ComponentActivity() {
                         idleSettingsState = idleSettingsState,
                         onToggleClockFormat = {
                             val client = clientOrNull() ?: return@CastoffApp
-                            val target = !idleSettingsState.twentyFourHourClock
+                            if (!idleSettingsState.isLoaded) return@CastoffApp
+                            val previousValue = idleSettingsState.twentyFourHourClock
+                            val target = !previousValue
+                            val durationTarget = idleSettingsState.pictureDurationSecs
+                            // Optimistically applied before the round-trip (a fresh
+                            // TCP connect+write+read per FCastClient's one-shot-
+                            // connection design) so a concurrent tap on the other
+                            // control reads this intended value instead of the
+                            // stale, not-yet-confirmed one.
+                            idleSettingsState = idleSettingsState.copy(twentyFourHourClock = target, statusMessage = null)
                             scope.launch {
-                                val result = client.setIdleSettings(target, idleSettingsState.pictureDurationSecs)
+                                val result = client.setIdleSettings(target, durationTarget)
                                 idleSettingsState = result.fold(
                                     onSuccess = { update ->
                                         applyIdleSettings(update)
                                         idleSettingsState.copy(statusMessage = null)
                                     },
-                                    onFailure = { e -> idleSettingsState.copy(statusMessage = "Error: ${e.message}") },
+                                    onFailure = { e ->
+                                        idleSettingsState.copy(
+                                            twentyFourHourClock = previousValue,
+                                            statusMessage = "Error: ${e.message}",
+                                        )
+                                    },
                                 )
                             }
                         },
                         onPictureDurationSelect = { seconds ->
                             val client = clientOrNull() ?: return@CastoffApp
+                            if (!idleSettingsState.isLoaded) return@CastoffApp
+                            val previousValue = idleSettingsState.pictureDurationSecs
+                            val clockTarget = idleSettingsState.twentyFourHourClock
+                            // Same optimistic-update reasoning as onToggleClockFormat.
+                            idleSettingsState = idleSettingsState.copy(pictureDurationSecs = seconds, statusMessage = null)
                             scope.launch {
-                                val result = client.setIdleSettings(idleSettingsState.twentyFourHourClock, seconds)
+                                val result = client.setIdleSettings(clockTarget, seconds)
                                 idleSettingsState = result.fold(
                                     onSuccess = { update ->
                                         applyIdleSettings(update)
                                         idleSettingsState.copy(statusMessage = null)
                                     },
-                                    onFailure = { e -> idleSettingsState.copy(statusMessage = "Error: ${e.message}") },
+                                    onFailure = { e ->
+                                        idleSettingsState.copy(
+                                            pictureDurationSecs = previousValue,
+                                            statusMessage = "Error: ${e.message}",
+                                        )
+                                    },
                                 )
                             }
                         },
