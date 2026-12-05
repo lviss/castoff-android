@@ -98,6 +98,48 @@ class ImageUploadClient(private val host: String, private val port: Int = DEFAUL
             }
         }
 
+    /** `DELETE /images/<id>`: removes one stored image (404 surfaces as a failure if [id] is unknown). */
+    suspend fun delete(id: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = URL("http://$host:$port/images/$id").openConnection() as HttpURLConnection
+                try {
+                    connection.requestMethod = "DELETE"
+                    connection.connectTimeout = CONNECT_TIMEOUT_MS
+                    connection.readTimeout = READ_TIMEOUT_MS
+
+                    val status = connection.responseCode
+                    if (status !in 200..299) {
+                        val error = connection.errorStream?.readBytes()?.toString(Charsets.UTF_8)
+                        throw IOException("delete failed ($status): ${error ?: "no response body"}")
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }
+        }
+
+    /** `DELETE /images`: removes every stored image; always 204 even when there are none. */
+    suspend fun deleteAll(): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = URL("http://$host:$port/images").openConnection() as HttpURLConnection
+                try {
+                    connection.requestMethod = "DELETE"
+                    connection.connectTimeout = CONNECT_TIMEOUT_MS
+                    connection.readTimeout = READ_TIMEOUT_MS
+
+                    val status = connection.responseCode
+                    if (status !in 200..299) {
+                        val error = connection.errorStream?.readBytes()?.toString(Charsets.UTF_8)
+                        throw IOException("delete all failed ($status): ${error ?: "no response body"}")
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }
+        }
+
     /** The `GET /images/<id>` URL this client's host/port serves [id]'s bytes from. */
     fun imageUrl(id: String): String = "http://$host:$port/images/$id"
 

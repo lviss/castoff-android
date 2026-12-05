@@ -611,6 +611,37 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         },
+                        onDeleteWallpaper = { id ->
+                            val address = uiState.hostAddress
+                            if (address.isBlank()) return@CastoffApp
+                            val requestId = ++wallpapersRequestId
+                            scope.launch {
+                                val result = ImageUploadClient(address).delete(id)
+                                if (requestId != wallpapersRequestId) return@launch
+                                wallpapersState = result.fold(
+                                    onSuccess = {
+                                        wallpapersState.copy(
+                                            images = wallpapersState.images.filterNot { it.id == id },
+                                            statusMessage = null,
+                                        )
+                                    },
+                                    onFailure = { e -> wallpapersState.copy(statusMessage = "Error: ${e.message}") },
+                                )
+                            }
+                        },
+                        onDeleteAllWallpapers = {
+                            val address = uiState.hostAddress
+                            if (address.isBlank()) return@CastoffApp
+                            val requestId = ++wallpapersRequestId
+                            scope.launch {
+                                val result = ImageUploadClient(address).deleteAll()
+                                if (requestId != wallpapersRequestId) return@launch
+                                wallpapersState = result.fold(
+                                    onSuccess = { wallpapersState.copy(images = emptyList(), statusMessage = null) },
+                                    onFailure = { e -> wallpapersState.copy(statusMessage = "Error: ${e.message}") },
+                                )
+                            }
+                        },
                     )
                 }
             }

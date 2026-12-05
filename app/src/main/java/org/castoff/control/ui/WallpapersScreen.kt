@@ -17,13 +17,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,8 +73,13 @@ fun WallpapersScreen(
     state: WallpapersUiState,
     onRefresh: () -> Unit,
     onToggleWallpaper: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onDeleteAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var pendingDeleteId by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteAll by remember { mutableStateOf(false) }
+
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -74,8 +87,13 @@ fun WallpapersScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = "Wallpapers", style = MaterialTheme.typography.titleMedium)
-            IconButton(onClick = onRefresh) {
-                Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Refresh")
+            Row {
+                IconButton(onClick = { pendingDeleteAll = true }, enabled = state.images.isNotEmpty()) {
+                    Icon(imageVector = Icons.Filled.DeleteSweep, contentDescription = "Delete all")
+                }
+                IconButton(onClick = onRefresh) {
+                    Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Refresh")
+                }
             }
         }
 
@@ -104,7 +122,11 @@ fun WallpapersScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 items(state.images, key = { it.id }) { image ->
-                    WallpaperTile(image = image, onClick = { onToggleWallpaper(image.id) })
+                    WallpaperTile(
+                        image = image,
+                        onClick = { onToggleWallpaper(image.id) },
+                        onDeleteClick = { pendingDeleteId = image.id },
+                    )
                 }
             }
         }
@@ -113,11 +135,53 @@ fun WallpapersScreen(
             Text(text = message, style = MaterialTheme.typography.bodySmall)
         }
     }
+
+    pendingDeleteId?.let { id ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text("Delete this image?") },
+            text = { Text("This removes it from the daemon's stored images.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDelete(id)
+                    pendingDeleteId = null
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (pendingDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteAll = false },
+            title = { Text("Delete all images?") },
+            text = { Text("This removes every stored image from the daemon. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteAll()
+                    pendingDeleteAll = false
+                }) { Text("Delete all") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteAll = false }) { Text("Cancel") }
+            },
+        )
+    }
 }
 
-/** One thumbnail in the wallpapers grid, with a checkmark when [WallpaperImageUi.wallpaper] is tagged on. */
+/**
+ * One thumbnail in the wallpapers grid, with a checkmark when
+ * [WallpaperImageUi.wallpaper] is tagged on and a trash icon to delete it.
+ */
 @Composable
-private fun WallpaperTile(image: WallpaperImageUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun WallpaperTile(
+    image: WallpaperImageUi,
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .aspectRatio(1f)
@@ -136,10 +200,21 @@ private fun WallpaperTile(image: WallpaperImageUi, onClick: () -> Unit, modifier
                 contentDescription = "Tagged for wallpaper rotation",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(Alignment.TopStart)
                     .padding(4.dp)
                     .background(MaterialTheme.colorScheme.surface, CircleShape),
             )
         }
+        Icon(
+            imageVector = Icons.Filled.Delete,
+            contentDescription = "Delete",
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(4.dp)
+                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .padding(2.dp)
+                .clickable(onClick = onDeleteClick),
+        )
     }
 }
