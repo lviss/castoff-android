@@ -12,7 +12,9 @@ package org.castoff.control.fcast
  * 20/21 are the image-wallpaper private extension -- note they come *after*
  * 18/19, not right after 17: a stale PR description once claimed 18/19 for
  * them, but those were already taken, so always read the live value from the
- * daemon's `Opcode` enum rather than trusting a description.
+ * daemon's `Opcode` enum rather than trusting a description. 22-24 are the
+ * idle-screen settings private extension (clock format, idle-picture
+ * rotation interval).
  */
 enum class Opcode(val value: Int) {
     NONE(0),
@@ -36,7 +38,10 @@ enum class Opcode(val value: Int) {
     CLEAR_QUEUE(18),
     QUEUE_JUMP_TO_INDEX(19),
     SET_IMAGE_WALLPAPER(20),
-    IMAGE_WALLPAPER_UPDATE(21);
+    IMAGE_WALLPAPER_UPDATE(21),
+    REQUEST_IDLE_SETTINGS(22),
+    SET_IDLE_SETTINGS(23),
+    IDLE_SETTINGS_UPDATE(24);
 
     companion object {
         fun fromInt(value: Int): Opcode? = entries.find { it.value == value }

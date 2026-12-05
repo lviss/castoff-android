@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -19,11 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.castoff.control.fcast.FCastClient
 import org.castoff.control.fcast.FCastStatusListener
+import org.castoff.control.fcast.IdleSettingsUpdateMessage
 import org.castoff.control.fcast.PlaybackAnchor
 import org.castoff.control.fcast.PlaybackDisplay
 import org.castoff.control.fcast.PlaybackReport
@@ -36,6 +39,7 @@ import org.castoff.control.settings.HostSettings
 import org.castoff.control.ui.CastoffApp
 import org.castoff.control.ui.ConnectionStatus
 import org.castoff.control.ui.ControlUiState
+import org.castoff.control.ui.IdleSettingsUiState
 import org.castoff.control.ui.QueueItemUi
 import org.castoff.control.ui.WallpaperImageUi
 import org.castoff.control.ui.WallpapersUiState
@@ -164,6 +168,38 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
+                    // The idle-screen settings (clock format, picture rotation interval),
+                    // separate from uiState since they're settings-screen-only and have
+                    // nothing to do with playback/queue. Both the RequestIdleSettings reply
+                    // and the SetIdleSettings reply carry a generationTime, so staleness
+                    // *within* one connection is guarded the same way as the queue's
+                    // applyQueueState. idleSettingsConnectionId, bumped by resetIdleSettings(),
+                    // additionally guards staleness *across* a reset/reconnect the same way
+                    // wallpapersRequestId does, since generationTime only orders replies from
+                    // the same daemon connection. Writes are serialized through
+                    // idleSettingsWriteJob so both-field SetIdleSettings requests reach the
+                    // daemon in tap order rather than racing each other's TCP connections.
+                    var idleSettingsState by remember { mutableStateOf(IdleSettingsUiState()) }
+                    var lastIdleSettingsGenerationTime by remember { mutableStateOf<Long?>(null) }
+                    var idleSettingsWriteJob by remember { mutableStateOf<Job?>(null) }
+                    var idleSettingsConnectionId by remember { mutableLongStateOf(0L) }
+                    fun resetIdleSettings() {
+                        idleSettingsConnectionId++
+                        lastIdleSettingsGenerationTime = null
+                        idleSettingsState = IdleSettingsUiState()
+                    }
+                    fun applyIdleSettings(update: IdleSettingsUpdateMessage) {
+                        val last = lastIdleSettingsGenerationTime
+                        if (last != null && update.generationTime <= last) return
+                        lastIdleSettingsGenerationTime = update.generationTime
+                        idleSettingsState = idleSettingsState.copy(
+                            twentyFourHourClock = update.twentyFourHourClock,
+                            pictureDurationSecs = update.pictureDurationSecs,
+                            isLoaded = true,
+                            statusMessage = null,
+                        )
+                    }
+
                     // The wallpapers screen's own state, separate from uiState since it
                     // has nothing to do with playback/queue. The daemon never pushes a
                     // change to this list (no upload/tag notification extension exists),
@@ -232,6 +268,7 @@ class MainActivity : ComponentActivity() {
                             resetLivePlayback()
                             resetQueue()
                             resetWallpapers()
+                            resetIdleSettings()
                             uiState = uiState.copy(
                                 positionSeconds = null,
                                 durationSeconds = null,
@@ -242,6 +279,7 @@ class MainActivity : ComponentActivity() {
                         resetLivePlayback()
                         resetQueue()
                         resetWallpapers()
+                        resetIdleSettings()
                         connection = ConnectionStatus.connecting(host.address, host.port)
 
                         FCastStatusListener(host.address, host.port).events().collect { event ->
@@ -250,6 +288,7 @@ class MainActivity : ComponentActivity() {
                                     resetLivePlayback()
                                     resetQueue()
                                     resetWallpapers()
+                                    resetIdleSettings()
                                     connection = ConnectionStatus.connecting(host.address, host.port)
                                 }
 
@@ -266,6 +305,18 @@ class MainActivity : ComponentActivity() {
                                         FCastClient(host.address, host.port).requestQueue()
                                             .onSuccess { applyQueueState(it) }
                                     }
+                                    // Same reasoning as the queue above: RequestIdleSettings
+                                    // fetches the current idle-screen settings once per
+                                    // connection rather than waiting for an unprompted push.
+                                    launch {
+                                        val connectionId = idleSettingsConnectionId
+                                        val result = FCastClient(host.address, host.port).requestIdleSettings()
+                                        if (connectionId != idleSettingsConnectionId) return@launch
+                                        result.onSuccess { applyIdleSettings(it) }
+                                            .onFailure { e ->
+                                                idleSettingsState = idleSettingsState.copy(statusMessage = "Error: ${e.message}")
+                                            }
+                                    }
                                     refreshWallpapers()
                                 }
 
@@ -278,6 +329,7 @@ class MainActivity : ComponentActivity() {
                                     resetLivePlayback()
                                     resetQueue()
                                     resetWallpapers()
+                                    resetIdleSettings()
                                 }
 
                                 is StatusEvent.Playback -> {
@@ -504,6 +556,58 @@ class MainActivity : ComponentActivity() {
                                         )
                                     },
                                     onFailure = { e -> wallpapersState.copy(statusMessage = "Error: ${e.message}") },
+                                )
+                            }
+                        },
+                        idleSettingsState = idleSettingsState,
+                        onToggleClockFormat = {
+                            val client = clientOrNull() ?: return@CastoffApp
+                            if (!idleSettingsState.isLoaded) return@CastoffApp
+                            val connectionId = idleSettingsConnectionId
+                            val previousValue = idleSettingsState.twentyFourHourClock
+                            val target = !previousValue
+                            idleSettingsState = idleSettingsState.copy(twentyFourHourClock = target, statusMessage = null)
+                            val previousJob = idleSettingsWriteJob
+                            idleSettingsWriteJob = scope.launch {
+                                previousJob?.join()
+                                val result = client.setIdleSettings(target, idleSettingsState.pictureDurationSecs)
+                                if (connectionId != idleSettingsConnectionId) return@launch
+                                idleSettingsState = result.fold(
+                                    onSuccess = { update ->
+                                        applyIdleSettings(update)
+                                        idleSettingsState.copy(statusMessage = null)
+                                    },
+                                    onFailure = { e ->
+                                        idleSettingsState.copy(
+                                            twentyFourHourClock = previousValue,
+                                            statusMessage = "Error: ${e.message}",
+                                        )
+                                    },
+                                )
+                            }
+                        },
+                        onPictureDurationSelect = { seconds ->
+                            val client = clientOrNull() ?: return@CastoffApp
+                            if (!idleSettingsState.isLoaded) return@CastoffApp
+                            val connectionId = idleSettingsConnectionId
+                            val previousValue = idleSettingsState.pictureDurationSecs
+                            idleSettingsState = idleSettingsState.copy(pictureDurationSecs = seconds, statusMessage = null)
+                            val previousJob = idleSettingsWriteJob
+                            idleSettingsWriteJob = scope.launch {
+                                previousJob?.join()
+                                val result = client.setIdleSettings(idleSettingsState.twentyFourHourClock, seconds)
+                                if (connectionId != idleSettingsConnectionId) return@launch
+                                idleSettingsState = result.fold(
+                                    onSuccess = { update ->
+                                        applyIdleSettings(update)
+                                        idleSettingsState.copy(statusMessage = null)
+                                    },
+                                    onFailure = { e ->
+                                        idleSettingsState.copy(
+                                            pictureDurationSecs = previousValue,
+                                            statusMessage = "Error: ${e.message}",
+                                        )
+                                    },
                                 )
                             }
                         },
