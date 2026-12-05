@@ -58,8 +58,9 @@ external wire protocol, not something that needs monorepo coupling, and the tool
   it's refreshed on connect and via a manual refresh button on the screen itself.
 - Idle-screen settings on the Settings tab: a 24-hour/AM-PM clock toggle and a picture-duration
   picker (10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min) for the idle-screen wallpaper
-  rotation. Fetched from the daemon once per connection (`RequestIdleSettings`) and sent whenever
-  changed (`SetIdleSettings`, castoff's private FCast extension, see below).
+  rotation. Fetched from the daemon once per connection (`RequestIdleSettings`); the controls
+  stay disabled until that fetch succeeds, and a failed fetch or write is shown inline. Changes
+  are sent whenever made (`SetIdleSettings`, castoff's private FCast extension, see below).
 
 That's it: no media browsing, no Jellyfin, no now-playing metadata (title/artist/artwork) for the
 currently playing item. See [Not yet implemented](#not-yet-implemented-follow-up-work) below for
@@ -130,8 +131,7 @@ Opcodes this client sends:
 | `SetIdleSettings` (23, private extension) | the Settings tab's clock-format toggle or picture-duration picker |
 
 `SetSpeed` and `Version` are decoded on the wire-format level (see `Opcode.kt`) but not yet wired
-to any UI action. `ClearQueue` (18) and `QueueJumpToIndex` (19) are further daemon-side private
-queue opcodes this client doesn't send or decode yet.
+to any UI action.
 
 In the other direction, the client receives the daemon's `PlaybackUpdate` (6) pushes on a
 persistent connection (`FCastStatusListener`) and uses them to drive the progress display above;

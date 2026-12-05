@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -175,11 +176,13 @@ class MainActivity : ComponentActivity() {
                     // applyQueueState. idleSettingsConnectionId, bumped by resetIdleSettings(),
                     // additionally guards staleness *across* a reset/reconnect the same way
                     // wallpapersRequestId does, since generationTime only orders replies from
-                    // the same daemon connection.
+                    // the same daemon connection. Writes are serialized through
+                    // idleSettingsWriteJob so both-field SetIdleSettings requests reach the
+                    // daemon in tap order rather than racing each other's TCP connections.
                     var idleSettingsState by remember { mutableStateOf(IdleSettingsUiState()) }
                     var lastIdleSettingsGenerationTime by remember { mutableStateOf<Long?>(null) }
                     var idleSettingsWriteJob by remember { mutableStateOf<Job?>(null) }
-                    var idleSettingsConnectionId by remember { mutableStateOf(0L) }
+                    var idleSettingsConnectionId by remember { mutableLongStateOf(0L) }
                     fun resetIdleSettings() {
                         idleSettingsConnectionId++
                         lastIdleSettingsGenerationTime = null
