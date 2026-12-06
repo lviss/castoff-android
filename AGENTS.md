@@ -2,7 +2,8 @@
 
 This file is the project's committed home for project-intrinsic agent knowledge: build, test, release, architecture, and sharp-edge notes that should travel with the code.
 
-- Build/run/test commands and current scope are in [README.md](README.md) — don't duplicate them here.
+- Quick install/use steps are in [README.md](README.md); full build/run/test commands and current
+  scope are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — don't duplicate them here.
 - The FCast wire protocol (`app/src/main/java/org/castoff/control/fcast/`) is hand-ported from
   [lviss/castoff](https://github.com/lviss/castoff)'s `daemon/src/fcast.rs`. The two repos are
   intentionally separate with no shared code or generated bindings, so a protocol change on the
@@ -18,11 +19,11 @@ This file is the project's committed home for project-intrinsic agent knowledge:
   travel over a plain HTTP `POST /images` on its own port (46900 by default), not the FCast TCP
   control port — FCast's own frame cap is 32 KiB, nowhere near enough for a phone photo. Only the
   resulting `{id, url, container}` crosses into FCast proper (`Play`/`SetImageWallpaper`). See
-  README's "Image sharing" section for the full flow; there is currently no in-app setting for a
-  daemon operator's `CASTOFF_IMAGE_PORT` override, only the hardcoded default. Because that upload
-  and the FCast control port are both plain, unencrypted local traffic to a host/IP the user types
-  in at runtime (`HostSettings`), a static per-host Network Security Config isn't practical --
-  `app/src/main/AndroidManifest.xml`'s `<application>` sets a blanket
+  docs/DEVELOPMENT.md's "Image sharing" section for the full flow; there is currently no in-app
+  setting for a daemon operator's `CASTOFF_IMAGE_PORT` override, only the hardcoded default.
+  Because that upload and the FCast control port are both plain, unencrypted local traffic to a
+  host/IP the user types in at runtime (`HostSettings`), a static per-host Network Security
+  Config isn't practical -- `app/src/main/AndroidManifest.xml`'s `<application>` sets a blanket
   `android:usesCleartextTraffic="true"` instead, without which Android's default cleartext-traffic
   block (API 28+) silently fails every upload before any FCast frame is ever sent.
 - `FCastClient` opens a new short-lived TCP connection per command rather than holding one open
