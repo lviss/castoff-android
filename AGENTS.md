@@ -2,7 +2,8 @@
 
 This file is the project's committed home for project-intrinsic agent knowledge: build, test, release, architecture, and sharp-edge notes that should travel with the code.
 
-- Build/run/test commands and current scope are in [README.md](README.md) — don't duplicate them here.
+- Quick install/use steps are in [README.md](README.md); full build/run/test commands and current
+  scope are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — don't duplicate them here.
 - The FCast wire protocol (`app/src/main/java/org/castoff/control/fcast/`) is hand-ported from
   [lviss/castoff](https://github.com/lviss/castoff)'s `daemon/src/fcast.rs`. The two repos are
   intentionally separate with no shared code or generated bindings, so a protocol change on the
