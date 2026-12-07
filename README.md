@@ -27,9 +27,11 @@ Raspberry Pi image).
 
 ## Installing
 
-There's no Play Store listing yet, so you'll install a debug build directly. Pick one:
+There's no Play Store listing yet. Pick one:
 
-- **Download a build** - every push to this repo builds an APK automatically. Open the
+- **Download a release** - see the [Releases page](https://github.com/lviss/castoff-android/releases)
+  for a signed APK attached to each tagged release.
+- **Download a dev build** - every push to this repo builds a debug APK automatically. Open the
   [Actions tab](https://github.com/lviss/castoff-android/actions), pick the most recent successful
   run, and download the APK from its "Artifacts" section.
 - **Build it yourself** - with [Android Studio](https://developer.android.com/studio) installed,
@@ -57,7 +59,8 @@ for this the first time.
 
 - **Auto-discovery** - no mDNS/auto-discovery of the TV box yet; you need to type in its IP
   address.
-- **App signing** - no Play Store or F-Droid release yet, only the debug builds described above.
+- **Store listing** - no Play Store or F-Droid release yet; installs are sideloaded as described
+  above.
 
 ## Contributing
 

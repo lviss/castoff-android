@@ -193,12 +193,16 @@ hardware.
 
 ### Sideloading
 
-No release signing is set up yet (see below), so the only way to install this today is a debug
-build: `./gradlew installDebug` with a device/emulator connected via `adb`, or copying
-`app-debug.apk` over and installing it directly (enable "install unknown apps" for whichever app
-you use to open it). CI (`.github/workflows/ci.yml`) also builds a debug APK on every PR and on
-push to `main`, and uploads it as a workflow run artifact -- see the "Artifacts" section at the
-bottom of the run's summary page on GitHub Actions.
+The simplest way to install this today is a debug build: `./gradlew installDebug` with a
+device/emulator connected via `adb`, or copying `app-debug.apk` over and installing it directly
+(enable "install unknown apps" for whichever app you use to open it). CI
+(`.github/workflows/ci.yml`) also builds a debug APK on every PR and on push to `main`, and
+uploads it as a workflow run artifact -- see the "Artifacts" section at the bottom of the run's
+summary page on GitHub Actions.
+
+Tagged releases (`.github/workflows/release.yml`, triggered by pushing a `v*.*.*` tag or running
+it manually) build a signed `assembleRelease` APK and attach it to a GitHub Release instead; see
+AGENTS.md for the signing key it uses.
 
 ## Not yet implemented (follow-up work)
 
@@ -222,8 +226,9 @@ Out of scope for this scaffold, deliberately:
   Connecting while playback is paused or idle therefore means the app knows nothing until
   something changes, and it says so rather than guessing -- see `FCastStatusListener`'s doc and
   AGENTS.md. Fixing that properly would be a protocol/daemon change, out of scope here.
-- **App signing/release configuration.** Debug builds only; no keystore, no Play Store or F-Droid
-  packaging.
+- **Play Store/F-Droid packaging.** Release APKs are signed and published to GitHub Releases
+  (see "Sideloading" above and `app/build.gradle.kts`'s `release` signingConfig, which reuses the
+  same stable keystore as the debug builds -- see AGENTS.md), but there's no store listing.
 - **A configurable image upload port.** `ImageUploadClient` always uses 46900 (the daemon's
   default); if an operator sets the daemon's `CASTOFF_IMAGE_PORT` to something else, there is no
   in-app setting to match it, unlike the FCast control port which `HostSettings` already persists.
