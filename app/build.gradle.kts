@@ -5,28 +5,47 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Same stable keystore used for the CI debug builds (see AGENTS.md); only set when its
+// env vars are present (CI, via secrets) so a contributor's/crewmate's local build -- which
+// has none of these -- is untouched.
+val stableKeystorePath = System.getenv("ANDROID_DEBUG_KEYSTORE_PATH")
+val stableKeystorePassword = System.getenv("ANDROID_DEBUG_KEYSTORE_PASSWORD")
+val stableKeyAlias = System.getenv("ANDROID_DEBUG_KEY_ALIAS")
+val stableKeyPassword = System.getenv("ANDROID_DEBUG_KEY_PASSWORD")
+val hasStableKeystore = !stableKeystorePath.isNullOrBlank() &&
+    !stableKeystorePassword.isNullOrBlank() &&
+    !stableKeyAlias.isNullOrBlank() &&
+    !stableKeyPassword.isNullOrBlank()
+
 android {
     namespace = "org.castoff.control"
     compileSdk = 35
 
     signingConfigs {
         // AGP pre-populates "debug" with the auto-generated local debug key
-        // (~/.android/debug.keystore). Only override it when a stable keystore's
+        // (~/.android/debug.keystore). Only override it when the stable keystore's
         // env vars are actually set (CI, via secrets) so unset vars leave that
         // default -- and every contributor's/crewmate's local `assembleDebug` --
         // untouched.
         getByName("debug") {
-            val keystorePath = System.getenv("ANDROID_DEBUG_KEYSTORE_PATH")
-            val keystorePassword = System.getenv("ANDROID_DEBUG_KEYSTORE_PASSWORD")
-            val alias = System.getenv("ANDROID_DEBUG_KEY_ALIAS")
-            val keyPass = System.getenv("ANDROID_DEBUG_KEY_PASSWORD")
-            if (!keystorePath.isNullOrBlank() && !keystorePassword.isNullOrBlank() &&
-                !alias.isNullOrBlank() && !keyPass.isNullOrBlank()
-            ) {
-                storeFile = file(keystorePath)
-                storePassword = keystorePassword
-                keyAlias = alias
-                keyPassword = keyPass
+            if (hasStableKeystore) {
+                storeFile = file(stableKeystorePath!!)
+                storePassword = stableKeystorePassword
+                keyAlias = stableKeyAlias
+                keyPassword = stableKeyPassword
+            }
+        }
+        // Reuses the same stable keystore as "debug" above (this app isn't Play-Store-distributed,
+        // so there's no separate release-signing identity to protect) so every release APK upgrades
+        // in place over a debug install instead of needing an uninstall. Only created when the
+        // keystore env vars are present; a local `assembleRelease` without them still produces an
+        // unsigned APK, same as before this config existed.
+        if (hasStableKeystore) {
+            create("release") {
+                storeFile = file(stableKeystorePath!!)
+                storePassword = stableKeystorePassword
+                keyAlias = stableKeyAlias
+                keyPassword = stableKeyPassword
             }
         }
     }
@@ -48,6 +67,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasStableKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
