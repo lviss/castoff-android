@@ -88,7 +88,7 @@ fun SettingsScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(text = "TV box", style = MaterialTheme.typography.titleMedium)
+        Text(text = "Castoff Server", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = state.hostAddress,
             onValueChange = onHostAddressChange,

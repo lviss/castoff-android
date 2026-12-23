@@ -56,7 +56,7 @@ class ConnectionStatusTest {
         val status = ConnectionStatus.notConfigured
 
         assertEquals(ConnectionPhase.NOT_CONFIGURED, status.phase)
-        assertEquals("No TV box set", status.headline)
+        assertEquals("No Castoff Server set", status.headline)
         assertTrue(status.detail!!.contains("Save"))
         assertFalse(status.canConnect)
     }
