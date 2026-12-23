@@ -62,7 +62,7 @@ data class IdleSettingsUiState(
 )
 
 /**
- * The Settings tab: the TV box host/port fields and Save button, moved as-is
+ * The Settings tab: the Castoff Server host/port fields and Save button, moved as-is
  * off the main Control screen onto their own destination -- no behavior
  * change to how they work, just where they live. [hostHistory] additionally
  * lists every endpoint ever successfully connected to, most recent first, so

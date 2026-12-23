@@ -1,7 +1,7 @@
 # Development notes
 
 This is the native Kotlin Android control app for
-[castoff](https://github.com/lviss/castoff): a control screen for playback on the TV box, and an
+[castoff](https://github.com/lviss/castoff): a control screen for playback on the Castoff Server, and an
 Android "Share" intent receiver so sharing a link or image(s) from another app (e.g. YouTube, or a
 phone photo) casts/uploads it. See the top-level [README.md](../README.md) for what the app does
 from a user's perspective.
@@ -22,12 +22,12 @@ external wire protocol, not something that needs monorepo coupling, and the tool
   lifecycle (`FCastStatusListener.kt`), and the local position-interpolation rule
   (`PlaybackPosition.kt`).
 - **`app/src/main/java/org/castoff/control/settings/`** -- `HostSettings.kt`, a DataStore-backed
-  store for the user-configured TV box host/port and the history of previously connected
+  store for the user-configured Castoff Server host/port and the history of previously connected
   endpoints.
 - **`app/src/main/java/org/castoff/control/ui/`** -- the Compose UI: `CastoffApp.kt`'s navigation
   shell (shared top bar with the connection indicator, bottom nav between tabs) and its three tabs,
   `ControlScreen.kt` (queue + playback, pinned controls), `WallpapersScreen.kt` (stored-image
-  thumbnail grid and wallpaper tagging), and `SettingsScreen.kt` (TV box host/port, plus the
+  thumbnail grid and wallpaper tagging), and `SettingsScreen.kt` (Castoff Server host/port, plus the
   idle-screen clock-format and picture-duration controls).
 - **`app/src/main/java/org/castoff/control/share/`** -- `ShareReceiverActivity.kt`, the
   `ACTION_SEND`/`ACTION_SEND_MULTIPLE` handler, plus `ImageSharePrompt.kt`'s "add to queue / set as
@@ -208,7 +208,7 @@ AGENTS.md for the signing key it uses.
 
 Out of scope for this scaffold, deliberately:
 
-- **mDNS/auto-discovery** of the TV box. The daemon already advertises itself via Avahi (see
+- **mDNS/auto-discovery** of the Castoff Server. The daemon already advertises itself via Avahi (see
   [`nix/tv-box.nix`](https://github.com/lviss/castoff/blob/main/nix/tv-box.nix) in the daemon
   repo); wiring this app up to discover it automatically instead of typing in an IP is a natural
   next step, not done here.

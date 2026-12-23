@@ -2,7 +2,7 @@ package org.castoff.control.ui
 
 /** The user-visible states of the status connection, as the control screen reports them. */
 enum class ConnectionPhase {
-    /** No TV box configured yet: there is nothing to connect to. */
+    /** No Castoff Server configured yet: there is nothing to connect to. */
     NOT_CONFIGURED,
 
     /** A connection attempt is in flight. */
