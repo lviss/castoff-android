@@ -35,7 +35,7 @@ enum class AppTab(val label: String) {
  * rather than duplicated per screen -- and a bottom navigation bar switching
  * between [ControlScreen] (queue + playback, pinned controls),
  * [WallpapersScreen] (stored-image thumbnail grid and wallpaper tagging), and
- * [SettingsScreen] (TV box host/port).
+ * [SettingsScreen] (Castoff Server host/port).
  */
 @Composable
 fun CastoffApp(

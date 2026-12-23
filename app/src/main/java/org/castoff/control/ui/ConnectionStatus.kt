@@ -2,7 +2,7 @@ package org.castoff.control.ui
 
 /** The user-visible states of the status connection, as the control screen reports them. */
 enum class ConnectionPhase {
-    /** No TV box configured yet: there is nothing to connect to. */
+    /** No Castoff Server configured yet: there is nothing to connect to. */
     NOT_CONFIGURED,
 
     /** A connection attempt is in flight. */
@@ -31,7 +31,7 @@ data class ConnectionStatus(
     /** One line at a glance: connected, connecting, or not connected (and to what). */
     val headline: String
         get() = when (phase) {
-            ConnectionPhase.NOT_CONFIGURED -> "No TV box set"
+            ConnectionPhase.NOT_CONFIGURED -> "No Castoff Server set"
             ConnectionPhase.CONNECTING -> if (host.isBlank()) "Connecting…" else "Connecting to $host:$port…"
             ConnectionPhase.CONNECTED -> "Connected to $host:$port"
             ConnectionPhase.NOT_CONNECTED -> "Not connected to $host:$port"
@@ -40,7 +40,7 @@ data class ConnectionStatus(
     /** Secondary line: what to do about it, or why it failed. Null when nothing more need be said. */
     val detail: String?
         get() = when (phase) {
-            ConnectionPhase.NOT_CONFIGURED -> "Enter the TV box's host and port below, then tap Save"
+            ConnectionPhase.NOT_CONFIGURED -> "Enter the Castoff Server's host and port below, then tap Save"
             ConnectionPhase.NOT_CONNECTED -> reason
             else -> null
         }

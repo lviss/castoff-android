@@ -22,7 +22,7 @@ import org.castoff.control.upload.ImageUploadClient
 
 /**
  * Handles `ACTION_SEND`/`ACTION_SEND_MULTIPLE` from other apps' share sheets
- * by sending the shared content to the configured TV box: a link (e.g.
+ * by sending the shared content to the configured Castoff Server: a link (e.g.
  * sharing a YouTube video) becomes an FCast `Play` with that URL, and one or
  * more images are first uploaded to the daemon's `/images` HTTP endpoint
  * (`ImageUploadClient`, a separate transport from FCast's TCP framing --
