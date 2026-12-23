@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -356,6 +357,12 @@ private fun QueueItemThumbnail(url: String?, modifier: Modifier = Modifier) {
  * a Connect action when the link is down. Never a spinner that never resolves --
  * [ConnectionPhase.CONNECTING] is a distinct, momentary state, and every other
  * phase states its outcome in words.
+ *
+ * This row lives in the shared top bar above every screen (see [CastoffApp]),
+ * so its height must stay constant across phase changes -- the detail line and
+ * Connect button are always present (invisible via `alpha` when not applicable)
+ * rather than conditionally composed, so a reconnect attempt doesn't resize the
+ * top bar and shift every screen's content underneath it.
  */
 @Composable
 internal fun ConnectionRow(connection: ConnectionStatus, onConnect: () -> Unit) {
@@ -377,13 +384,19 @@ internal fun ConnectionRow(connection: ConnectionStatus, onConnect: () -> Unit) 
             )
             Text(text = connection.headline, style = MaterialTheme.typography.titleSmall)
         }
-        connection.detail?.let { detail ->
-            Text(text = detail, style = MaterialTheme.typography.bodySmall)
-        }
-        if (connection.canConnect) {
-            Button(onClick = onConnect, modifier = Modifier.fillMaxWidth()) {
-                Text("Connect")
-            }
+        Text(
+            text = connection.detail.orEmpty(),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.alpha(if (connection.detail != null) 1f else 0f),
+        )
+        Button(
+            onClick = onConnect,
+            enabled = connection.canConnect,
+            modifier = Modifier
+                .fillMaxWidth()
+                .alpha(if (connection.canConnect) 1f else 0f),
+        ) {
+            Text("Connect")
         }
     }
 }
