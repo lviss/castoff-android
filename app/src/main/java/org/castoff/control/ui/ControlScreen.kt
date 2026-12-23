@@ -139,7 +139,7 @@ fun ControlScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
             )
         } else {
             Spacer(modifier = Modifier.weight(1f))
