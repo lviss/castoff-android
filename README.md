@@ -53,10 +53,15 @@ for this the first time.
 ## Using it
 
 1. Open the app and go to the **Settings** tab.
-2. Enter your castoff box's IP address and port `46899`, then tap Save.
+2. Enter your castoff instance's IP address and port `46899`, then tap Save.
 3. Switch to the **Control** tab - it should now show "Connected" and let you control playback.
 4. To cast something, share a video link or a photo to the app from any other app's share sheet
    (look for "Castoff Control" in the list).
+
+<p align="center">
+  <img src="docs/images/share_1.jpg" width="260" alt="Select share button">
+  <img src="docs/images/share_2.jpg" width="260" alt="Select Castoff Control">
+</p>
 
 ## VPN
 
@@ -71,4 +76,4 @@ manual-testing instructions.
 
 - [FCast](https://fcast.org/) / [futo-org/fcast](https://github.com/futo-org/fcast) - the local
   control protocol this client implements a subset of.
-- [lviss/castoff](https://github.com/lviss/castoff) - the TV-box daemon this app controls.
+- [lviss/castoff](https://github.com/lviss/castoff) - the Castoff Daemon this app controls.
