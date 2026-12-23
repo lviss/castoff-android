@@ -249,10 +249,14 @@ fun ControlScreen(
 
 
 /**
- * The play queue, in order, with the current item bolded so it's
- * distinguishable from the ones still waiting. Fed live from the daemon's
- * `QueueState` pushes (`FCastStatusListener.queueUpdates`) plus an initial
- * `RequestQueue` on connect. Tapping a row jumps straight to it
+ * The play queue, newest item first, with the current item bolded so it's
+ * distinguishable from the ones still waiting. Displaying newest-first keeps
+ * a just-added item visible at the top instead of off-screen past a screenful
+ * of older entries; [currentIndex] and [onItemClick] still refer to the
+ * daemon's own queue index ([items] itself stays in the daemon's order), so
+ * playback order and queue semantics are unaffected. Fed live from the
+ * daemon's `QueueState` pushes (`FCastStatusListener.queueUpdates`) plus an
+ * initial `RequestQueue` on connect. Tapping a row jumps straight to it
  * ([onItemClick]) without disturbing the Next/Previous controls above.
  */
 @Composable
@@ -277,7 +281,8 @@ private fun QueueList(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            items(items.size) { index ->
+            items(items.size) { displayIndex ->
+                val index = items.lastIndex - displayIndex
                 val item = items[index]
                 val isCurrent = index == currentIndex
                 val color = if (isCurrent) {
