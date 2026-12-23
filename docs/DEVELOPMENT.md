@@ -166,8 +166,8 @@ The easiest way to see it working end-to-end without hardware:
    same network/Wi-Fi as the daemon.
 3. On first launch, switch to the Settings tab, enter the daemon machine's IP and port `46899`,
    and tap Save. The shared top bar then says `Connected to <host>:<port>` on every tab; if it
-   says `Not connected` instead, it names the reason (`connection refused` when the daemon isn't
-   running, `can't resolve that host name` for a typo) and offers a Connect button.
+   says `Not connected` instead, the Settings tab names the reason (`connection refused` when the
+   daemon isn't running, `can't resolve that host name` for a typo) and offers a Connect button.
 4. Switch back to the Control tab. Tap Resume/Pause/Stop or drag the volume slider -- each sends
    an FCast frame to the daemon; the daemon needs something already loaded (via `Play`) for
    Resume/Pause/Stop to have an audible effect. Once something is playing, a progress bar with

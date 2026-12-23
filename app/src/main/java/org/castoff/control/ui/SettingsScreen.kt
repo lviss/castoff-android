@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -67,11 +67,18 @@ data class IdleSettingsUiState(
  * change to how they work, just where they live. [hostHistory] additionally
  * lists every endpoint ever successfully connected to, most recent first, so
  * one can be tapped to switch back to it via [onSelectHost].
+ *
+ * [connection]'s failure reason and manual Connect action live here rather
+ * than in the shared top bar ([ConnectionRow]) -- that row stays a single
+ * line on every screen, and the detail only a reconnect attempt would show is
+ * read here, next to the fields it's about.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     state: ControlUiState,
+    connection: ConnectionStatus,
+    onConnect: () -> Unit,
     onHostAddressChange: (String) -> Unit,
     onHostPortChange: (String) -> Unit,
     onSaveHost: () -> Unit,
@@ -85,7 +92,8 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(24.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(text = "TV box", style = MaterialTheme.typography.titleMedium)
@@ -109,6 +117,14 @@ fun SettingsScreen(
         }
         state.settingsStatusMessage?.let { message ->
             Text(text = message, style = MaterialTheme.typography.bodySmall)
+        }
+        connection.detail?.let { detail ->
+            Text(text = detail, style = MaterialTheme.typography.bodySmall)
+        }
+        if (connection.canConnect) {
+            Button(onClick = onConnect, modifier = Modifier.fillMaxWidth()) {
+                Text("Connect")
+            }
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -143,11 +159,8 @@ fun SettingsScreen(
 
         if (hostHistory.isNotEmpty()) {
             Text(text = "Previously connected", style = MaterialTheme.typography.titleMedium)
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                items(hostHistory) { host ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                hostHistory.forEach { host ->
                     Text(
                         text = "${host.address}:${host.port}",
                         style = MaterialTheme.typography.bodyLarge,

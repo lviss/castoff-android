@@ -76,7 +76,7 @@ fun CastoffApp(
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             ) {
                 Text(text = "Castoff Control", style = MaterialTheme.typography.headlineSmall)
-                ConnectionRow(connection = connection, onConnect = onConnect)
+                ConnectionRow(connection = connection)
             }
         },
         bottomBar = {
@@ -130,6 +130,8 @@ fun CastoffApp(
 
             AppTab.SETTINGS -> SettingsScreen(
                 state = state,
+                connection = connection,
+                onConnect = onConnect,
                 onHostAddressChange = onHostAddressChange,
                 onHostPortChange = onHostPortChange,
                 onSaveHost = onSaveHost,
