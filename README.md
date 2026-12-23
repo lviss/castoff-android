@@ -1,12 +1,14 @@
-# castoff-android
+# Castoff Android
+
+[![Get it on Obtainium](https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/lviss/castoff-android)
 
 Castoff Control is the Android companion app for [castoff](https://github.com/lviss/castoff): a
-TV box that turns any screen into an appliance-like media player, controlled from your phone
+lightweight program to turn any screen into an appliance-like media player, controlled from your phone
 instead of a remote. This app lets you control playback, share videos and photos straight to the
 TV, and manage its idle-screen wallpapers.
 
-This app only talks to a castoff box over the local network; it doesn't do anything on its own.
-You'll need a castoff box already running on your network (see
+This app only talks to a castoff instance over the local network; it doesn't do anything on its own.
+You'll need a castoff instance already running on your network (see
 [lviss/castoff](https://github.com/lviss/castoff) for how to set one up, including flashing a
 Raspberry Pi image).
 
@@ -27,8 +29,9 @@ Raspberry Pi image).
 
 ## Installing
 
-There's no Play Store listing yet. Pick one:
+Pick one:
 
+- **Download from Obtanium** - Obtainium checks GitHub for updates and is free & open-source. See the button at the top of the page.
 - **Download a release** - see the [Releases page](https://github.com/lviss/castoff-android/releases)
   for a signed APK attached to each tagged release.
 - **Download a dev build** - every push to this repo builds a debug APK automatically. Open the
@@ -55,12 +58,9 @@ for this the first time.
 4. To cast something, share a video link or a photo to the app from any other app's share sheet
    (look for "Castoff Control" in the list).
 
-## Not yet implemented
+## VPN
 
-- **Auto-discovery** - no mDNS/auto-discovery of the TV box yet; you need to type in its IP
-  address.
-- **Store listing** - no Play Store or F-Droid release yet; installs are sideloaded as described
-  above.
+Works great over Wireguard/Tailscale so you can control from any network anywhere without worrying about which wifi you're on.
 
 ## Contributing
 
