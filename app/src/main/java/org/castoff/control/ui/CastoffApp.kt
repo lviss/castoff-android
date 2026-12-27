@@ -63,6 +63,7 @@ fun CastoffApp(
     idleSettingsState: IdleSettingsUiState,
     onToggleClockFormat: () -> Unit,
     onPictureDurationSelect: (Int) -> Unit,
+    onToggleZoomToFill: () -> Unit,
     onDeleteWallpaper: (String) -> Unit,
     onDeleteAllWallpapers: () -> Unit,
 ) {
@@ -138,6 +139,7 @@ fun CastoffApp(
                 idleSettingsState = idleSettingsState,
                 onToggleClockFormat = onToggleClockFormat,
                 onPictureDurationSelect = onPictureDurationSelect,
+                onToggleZoomToFill = onToggleZoomToFill,
                 modifier = Modifier.padding(contentPadding),
             )
         }

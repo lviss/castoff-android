@@ -168,16 +168,16 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    // The idle-screen settings (clock format, picture rotation interval),
-                    // separate from uiState since they're settings-screen-only and have
-                    // nothing to do with playback/queue. Both the RequestIdleSettings reply
-                    // and the SetIdleSettings reply carry a generationTime, so staleness
+                    // The idle-screen settings (clock format, picture rotation interval,
+                    // zoom-to-fill), separate from uiState since they're settings-screen-only
+                    // and have nothing to do with playback/queue. Both the RequestIdleSettings
+                    // reply and the SetIdleSettings reply carry a generationTime, so staleness
                     // *within* one connection is guarded the same way as the queue's
                     // applyQueueState. idleSettingsConnectionId, bumped by resetIdleSettings(),
                     // additionally guards staleness *across* a reset/reconnect the same way
                     // wallpapersRequestId does, since generationTime only orders replies from
                     // the same daemon connection. Writes are serialized through
-                    // idleSettingsWriteJob so both-field SetIdleSettings requests reach the
+                    // idleSettingsWriteJob so all-field SetIdleSettings requests reach the
                     // daemon in tap order rather than racing each other's TCP connections.
                     var idleSettingsState by remember { mutableStateOf(IdleSettingsUiState()) }
                     var lastIdleSettingsGenerationTime by remember { mutableStateOf<Long?>(null) }
@@ -195,6 +195,7 @@ class MainActivity : ComponentActivity() {
                         idleSettingsState = idleSettingsState.copy(
                             twentyFourHourClock = update.twentyFourHourClock,
                             pictureDurationSecs = update.pictureDurationSecs,
+                            zoomToFill = update.zoomToFill,
                             isLoaded = true,
                             statusMessage = null,
                         )
@@ -571,7 +572,11 @@ class MainActivity : ComponentActivity() {
                             val previousJob = idleSettingsWriteJob
                             idleSettingsWriteJob = scope.launch {
                                 previousJob?.join()
-                                val result = client.setIdleSettings(target, idleSettingsState.pictureDurationSecs)
+                                val result = client.setIdleSettings(
+                                    target,
+                                    idleSettingsState.pictureDurationSecs,
+                                    idleSettingsState.zoomToFill,
+                                )
                                 if (connectionId != idleSettingsConnectionId) return@launch
                                 idleSettingsState = result.fold(
                                     onSuccess = { update ->
@@ -596,7 +601,11 @@ class MainActivity : ComponentActivity() {
                             val previousJob = idleSettingsWriteJob
                             idleSettingsWriteJob = scope.launch {
                                 previousJob?.join()
-                                val result = client.setIdleSettings(idleSettingsState.twentyFourHourClock, seconds)
+                                val result = client.setIdleSettings(
+                                    idleSettingsState.twentyFourHourClock,
+                                    seconds,
+                                    idleSettingsState.zoomToFill,
+                                )
                                 if (connectionId != idleSettingsConnectionId) return@launch
                                 idleSettingsState = result.fold(
                                     onSuccess = { update ->
@@ -606,6 +615,36 @@ class MainActivity : ComponentActivity() {
                                     onFailure = { e ->
                                         idleSettingsState.copy(
                                             pictureDurationSecs = previousValue,
+                                            statusMessage = "Error: ${e.message}",
+                                        )
+                                    },
+                                )
+                            }
+                        },
+                        onToggleZoomToFill = {
+                            val client = clientOrNull() ?: return@CastoffApp
+                            if (!idleSettingsState.isLoaded) return@CastoffApp
+                            val connectionId = idleSettingsConnectionId
+                            val previousValue = idleSettingsState.zoomToFill
+                            val target = !previousValue
+                            idleSettingsState = idleSettingsState.copy(zoomToFill = target, statusMessage = null)
+                            val previousJob = idleSettingsWriteJob
+                            idleSettingsWriteJob = scope.launch {
+                                previousJob?.join()
+                                val result = client.setIdleSettings(
+                                    idleSettingsState.twentyFourHourClock,
+                                    idleSettingsState.pictureDurationSecs,
+                                    target,
+                                )
+                                if (connectionId != idleSettingsConnectionId) return@launch
+                                idleSettingsState = result.fold(
+                                    onSuccess = { update ->
+                                        applyIdleSettings(update)
+                                        idleSettingsState.copy(statusMessage = null)
+                                    },
+                                    onFailure = { e ->
+                                        idleSettingsState.copy(
+                                            zoomToFill = previousValue,
                                             statusMessage = "Error: ${e.message}",
                                         )
                                     },

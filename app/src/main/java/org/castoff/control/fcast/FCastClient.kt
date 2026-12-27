@@ -112,13 +112,17 @@ class FCastClient(private val host: String, private val port: Int = DEFAULT_PORT
         }
 
     /**
-     * castoff private extension: sets the idle-screen settings (both fields
+     * castoff private extension: sets the idle-screen settings (all fields
      * always sent together); replies with [IdleSettingsUpdateMessage].
      */
-    suspend fun setIdleSettings(twentyFourHourClock: Boolean, pictureDurationSecs: Int): Result<IdleSettingsUpdateMessage> =
+    suspend fun setIdleSettings(
+        twentyFourHourClock: Boolean,
+        pictureDurationSecs: Int,
+        zoomToFill: Boolean,
+    ): Result<IdleSettingsUpdateMessage> =
         sendCommand(
             Opcode.SET_IDLE_SETTINGS,
-            json.encodeToString(SetIdleSettingsMessage(twentyFourHourClock, pictureDurationSecs)),
+            json.encodeToString(SetIdleSettingsMessage(twentyFourHourClock, pictureDurationSecs, zoomToFill)),
         ).mapCatching { frame ->
             val body = requireNotNull(frame?.body) { "expected an IdleSettingsUpdate reply to SetIdleSettings" }
             json.decodeFromString(IdleSettingsUpdateMessage.serializer(), body.toString(Charsets.UTF_8))
