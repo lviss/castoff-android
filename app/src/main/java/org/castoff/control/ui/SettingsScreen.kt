@@ -54,8 +54,8 @@ data class IdleSettingsUiState(
     /**
      * Whether the fields above reflect a daemon-confirmed value rather than
      * just the struct's local defaults. The controls below stay disabled
-     * until this is true, since `SetIdleSettings` always sends both fields
-     * together -- sending a change before the real value of the other field
+     * until this is true, since `SetIdleSettings` always sends all fields
+     * together -- sending a change before the real value of another field
      * is known would silently overwrite it with a guessed default.
      */
     val isLoaded: Boolean = false,

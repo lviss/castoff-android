@@ -28,7 +28,7 @@ external wire protocol, not something that needs monorepo coupling, and the tool
   shell (shared top bar with the connection indicator, bottom nav between tabs) and its three tabs,
   `ControlScreen.kt` (queue + playback, pinned controls), `WallpapersScreen.kt` (stored-image
   thumbnail grid and wallpaper tagging), and `SettingsScreen.kt` (Castoff Server host/port, plus the
-  idle-screen clock-format and picture-duration controls).
+  idle-screen clock-format, picture-duration, and zoom-to-fill controls).
 - **`app/src/main/java/org/castoff/control/share/`** -- `ShareReceiverActivity.kt`, the
   `ACTION_SEND`/`ACTION_SEND_MULTIPLE` handler, plus `ImageSharePrompt.kt`'s "add to queue / set as
   wallpaper" dialog for an image share.

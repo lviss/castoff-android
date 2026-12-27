@@ -176,6 +176,61 @@ class FCastClientTest {
             server.close()
         }
 
+    @Test
+    fun `setIdleSettings sends the zoomToFill flag and decodes it from the IdleSettingsUpdate reply`() =
+        runBlocking {
+            val server = ServerSocket(0)
+            val serverJob = launch(Dispatchers.IO) {
+                val socket = server.accept()
+                val frame = FCastFrame.read(socket.getInputStream())
+                assertEquals(Opcode.SET_IDLE_SETTINGS, frame?.opcode)
+                assertEquals(
+                    """{"twentyFourHourClock":true,"pictureDurationSecs":60,"zoomToFill":true}""",
+                    frame?.body?.toString(Charsets.UTF_8),
+                )
+                val replyBody =
+                    """{"generationTime":3,"twentyFourHourClock":true,"pictureDurationSecs":60,"zoomToFill":true}"""
+                FCastFrame.write(socket.getOutputStream(), Opcode.IDLE_SETTINGS_UPDATE, replyBody.toByteArray())
+            }
+
+            val client = FCastClient("127.0.0.1", server.localPort)
+            val update = withTimeout(5000) {
+                client.setIdleSettings(twentyFourHourClock = true, pictureDurationSecs = 60, zoomToFill = true)
+            }.getOrThrow()
+
+            assertEquals(true, update.zoomToFill)
+
+            serverJob.join()
+            server.close()
+        }
+
+    /**
+     * Regression safeguard for the app/daemon rollout split (see AGENTS.md):
+     * this app and the daemon ship from separate repos with no contract
+     * test, so a daemon that hasn't picked up the `zoomToFill` field yet
+     * must not crash a newer app's decode of its `IdleSettingsUpdate` reply.
+     */
+    @Test
+    fun `setIdleSettings decodes an IdleSettingsUpdate reply missing zoomToFill as false`() = runBlocking {
+        val server = ServerSocket(0)
+        val serverJob = launch(Dispatchers.IO) {
+            val socket = server.accept()
+            FCastFrame.read(socket.getInputStream())
+            val replyBody = """{"generationTime":4,"twentyFourHourClock":true,"pictureDurationSecs":60}"""
+            FCastFrame.write(socket.getOutputStream(), Opcode.IDLE_SETTINGS_UPDATE, replyBody.toByteArray())
+        }
+
+        val client = FCastClient("127.0.0.1", server.localPort)
+        val update = withTimeout(5000) {
+            client.setIdleSettings(twentyFourHourClock = true, pictureDurationSecs = 60, zoomToFill = true)
+        }.getOrThrow()
+
+        assertEquals(false, update.zoomToFill)
+
+        serverJob.join()
+        server.close()
+    }
+
     /**
      * Regression: the daemon's `ClearQueue` handler stops playback first
      * (`Player::queue_clear` -> `stop_locked`), which publishes a

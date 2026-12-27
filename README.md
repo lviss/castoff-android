@@ -19,8 +19,8 @@ Raspberry Pi image).
   straight to the TV using Android's normal share sheet.
 - **A play queue** - see what's queued up, jump to any item, or clear the queue.
 - **A wallpapers screen** - see and manage the photos set to rotate on the TV's idle screen.
-- **Idle-screen settings** - set the clock format and how long each picture stays up during the
-  idle-screen rotation.
+- **Idle-screen settings** - set the clock format, how long each picture stays up during the
+  idle-screen rotation, and whether photos zoom to fill the screen instead of showing black bars.
 
 <p align="center">
   <img src="docs/images/control.png" width="260" alt="Control tab showing playback controls and queue">
