@@ -132,7 +132,7 @@ data class ImageWallpaperUpdateMessage(
 
 /**
  * castoff private extension: the idle-screen display settings a sender wants
- * to set, both fields always sent together. Mirrors the daemon's
+ * to set, all fields always sent together. Mirrors the daemon's
  * `SetIdleSettingsMessage` (daemon/src/fcast.rs).
  */
 @Serializable
@@ -141,6 +141,8 @@ data class SetIdleSettingsMessage(
     val twentyFourHourClock: Boolean,
     /** How long, in seconds, each idle-screen picture is shown before rotating to the next one. */
     val pictureDurationSecs: Int,
+    /** `true` to crop idle-screen pictures to fill the display with no black bars, `false` to fit with bars. */
+    val zoomToFill: Boolean = false,
 )
 
 /**
@@ -153,4 +155,5 @@ data class IdleSettingsUpdateMessage(
     val generationTime: Long,
     val twentyFourHourClock: Boolean,
     val pictureDurationSecs: Int,
+    val zoomToFill: Boolean = false,
 )

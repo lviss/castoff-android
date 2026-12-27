@@ -195,6 +195,7 @@ class MainActivity : ComponentActivity() {
                         idleSettingsState = idleSettingsState.copy(
                             twentyFourHourClock = update.twentyFourHourClock,
                             pictureDurationSecs = update.pictureDurationSecs,
+                            zoomToFill = update.zoomToFill,
                             isLoaded = true,
                             statusMessage = null,
                         )
@@ -571,7 +572,11 @@ class MainActivity : ComponentActivity() {
                             val previousJob = idleSettingsWriteJob
                             idleSettingsWriteJob = scope.launch {
                                 previousJob?.join()
-                                val result = client.setIdleSettings(target, idleSettingsState.pictureDurationSecs)
+                                val result = client.setIdleSettings(
+                                    target,
+                                    idleSettingsState.pictureDurationSecs,
+                                    idleSettingsState.zoomToFill,
+                                )
                                 if (connectionId != idleSettingsConnectionId) return@launch
                                 idleSettingsState = result.fold(
                                     onSuccess = { update ->
@@ -596,7 +601,11 @@ class MainActivity : ComponentActivity() {
                             val previousJob = idleSettingsWriteJob
                             idleSettingsWriteJob = scope.launch {
                                 previousJob?.join()
-                                val result = client.setIdleSettings(idleSettingsState.twentyFourHourClock, seconds)
+                                val result = client.setIdleSettings(
+                                    idleSettingsState.twentyFourHourClock,
+                                    seconds,
+                                    idleSettingsState.zoomToFill,
+                                )
                                 if (connectionId != idleSettingsConnectionId) return@launch
                                 idleSettingsState = result.fold(
                                     onSuccess = { update ->
@@ -606,6 +615,36 @@ class MainActivity : ComponentActivity() {
                                     onFailure = { e ->
                                         idleSettingsState.copy(
                                             pictureDurationSecs = previousValue,
+                                            statusMessage = "Error: ${e.message}",
+                                        )
+                                    },
+                                )
+                            }
+                        },
+                        onToggleZoomToFill = {
+                            val client = clientOrNull() ?: return@CastoffApp
+                            if (!idleSettingsState.isLoaded) return@CastoffApp
+                            val connectionId = idleSettingsConnectionId
+                            val previousValue = idleSettingsState.zoomToFill
+                            val target = !previousValue
+                            idleSettingsState = idleSettingsState.copy(zoomToFill = target, statusMessage = null)
+                            val previousJob = idleSettingsWriteJob
+                            idleSettingsWriteJob = scope.launch {
+                                previousJob?.join()
+                                val result = client.setIdleSettings(
+                                    idleSettingsState.twentyFourHourClock,
+                                    idleSettingsState.pictureDurationSecs,
+                                    target,
+                                )
+                                if (connectionId != idleSettingsConnectionId) return@launch
+                                idleSettingsState = result.fold(
+                                    onSuccess = { update ->
+                                        applyIdleSettings(update)
+                                        idleSettingsState.copy(statusMessage = null)
+                                    },
+                                    onFailure = { e ->
+                                        idleSettingsState.copy(
+                                            zoomToFill = previousValue,
                                             statusMessage = "Error: ${e.message}",
                                         )
                                     },

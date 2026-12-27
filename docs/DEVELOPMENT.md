@@ -73,7 +73,7 @@ Opcodes this client sends:
 | `QueueJumpToIndex` (19, private extension) | tapping an item in the control screen's queue list |
 | `SetImageWallpaper` (20, private extension) | an uploaded image is tagged for idle-screen wallpaper rotation from the image-share prompt, or toggled from the Wallpapers tab |
 | `RequestIdleSettings` (22, private extension) | once, right after the status connection reports `Connected`, to seed the Settings tab's idle-screen controls |
-| `SetIdleSettings` (23, private extension) | the Settings tab's clock-format toggle or picture-duration picker |
+| `SetIdleSettings` (23, private extension) | the Settings tab's clock-format toggle, picture-duration picker, or zoom-to-fill toggle |
 
 `SetSpeed` and `Version` are decoded on the wire-format level (see `Opcode.kt`) but not yet wired
 to any UI action.
@@ -96,8 +96,9 @@ Opcodes 20/21 (`SetImageWallpaper`/`ImageWallpaperUpdate`) are a second, separat
 extension for tagging an uploaded image for idle-screen wallpaper rotation; see "Image sharing"
 below and the daemon README's "Image uploads (private extension)" section.
 Opcodes 22-24 (`RequestIdleSettings`/`SetIdleSettings`/`IdleSettingsUpdate`) are a third private
-extension for the idle-screen clock format and picture-rotation duration, get/settable from the
-Settings tab; see the daemon's `daemon/src/settings.rs` for the authoritative shape.
+extension for the idle-screen clock format, picture-rotation duration, and zoom-to-fill cropping,
+get/settable from the Settings tab; see the daemon's `daemon/src/settings.rs` for the authoritative
+shape.
 
 ### Image sharing
 

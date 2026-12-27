@@ -49,6 +49,8 @@ enum class PictureDurationOption(val seconds: Int, val label: String) {
 data class IdleSettingsUiState(
     val twentyFourHourClock: Boolean = true,
     val pictureDurationSecs: Int = PictureDurationOption.ONE_MINUTE.seconds,
+    /** Whether idle-screen pictures are cropped to fill the display with no black bars. */
+    val zoomToFill: Boolean = false,
     /**
      * Whether the fields above reflect a daemon-confirmed value rather than
      * just the struct's local defaults. The controls below stay disabled
@@ -80,6 +82,7 @@ fun SettingsScreen(
     idleSettingsState: IdleSettingsUiState,
     onToggleClockFormat: () -> Unit,
     onPictureDurationSelect: (Int) -> Unit,
+    onToggleZoomToFill: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -123,6 +126,18 @@ fun SettingsScreen(
             Switch(
                 checked = idleSettingsState.twentyFourHourClock,
                 onCheckedChange = { onToggleClockFormat() },
+                enabled = idleSettingsState.isLoaded,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = "Zoom photos to fill screen")
+            Switch(
+                checked = idleSettingsState.zoomToFill,
+                onCheckedChange = { onToggleZoomToFill() },
                 enabled = idleSettingsState.isLoaded,
             )
         }
